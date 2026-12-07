@@ -1,0 +1,550 @@
+import type {
+  ProjectStructure,
+  StructureCategory,
+  StructureCategoryId,
+  StructureProject,
+} from '../types';
+import { STRUCTURE_CATEGORIES } from '../types';
+
+const STORAGE_KEY = 'gw-recharge-project-v1';
+
+export function newProjectId(): string {
+  if (typeof crypto !== 'undefined' && 'randomUUID' in crypto) {
+    return crypto.randomUUID();
+  }
+  return `id-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+}
+
+export function structureTotal(structure: ProjectStructure): number {
+  const count = Number.isFinite(structure.count) ? Math.max(0, structure.count) : 0;
+  const recharge = Number.isFinite(structure.rechargePerStructure)
+    ? Math.max(0, structure.rechargePerStructure)
+    : 0;
+  return count * recharge;
+}
+
+export interface StructureBreakdown {
+  structure: ProjectStructure;
+  total: number;
+  percent: number;
+}
+
+export interface CategoryBreakdown {
+  category: StructureCategory;
+  entries: number;
+  count: number;
+  total: number;
+  percent: number;
+  averagePerStructure: number;
+}
+
+export interface ProjectSummary {
+  totalRecharge: number;
+  totalStructures: number;
+  totalEntries: number;
+  litres: number;
+  millionLitres: number;
+  structures: StructureBreakdown[];
+  categories: CategoryBreakdown[];
+  maxStructureTotal: number;
+  maxCategoryTotal: number;
+}
+
+export function computeProjectSummary(structures: ProjectStructure[]): ProjectSummary {
+  const safeStructures = structures.map((structure) => ({
+    ...structure,
+    count: Number.isFinite(structure.count) ? Math.max(0, structure.count) : 0,
+    rechargePerStructure: Number.isFinite(structure.rechargePerStructure)
+      ? Math.max(0, structure.rechargePerStructure)
+      : 0,
+  }));
+
+  const totalRecharge = safeStructures.reduce((sum, structure) => sum + structureTotal(structure), 0);
+  const totalStructures = safeStructures.reduce((sum, structure) => sum + structure.count, 0);
+
+  const structureBreakdown: StructureBreakdown[] = safeStructures.map((structure) => {
+    const total = structureTotal(structure);
+    return {
+      structure,
+      total,
+      percent: totalRecharge > 0 ? (total / totalRecharge) * 100 : 0,
+    };
+  });
+
+  const categoryMap = new Map<StructureCategoryId, CategoryBreakdown>();
+  for (const category of STRUCTURE_CATEGORIES) {
+    categoryMap.set(category.id, {
+      category,
+      entries: 0,
+      count: 0,
+      total: 0,
+      percent: 0,
+      averagePerStructure: 0,
+    });
+  }
+
+  for (const item of structureBreakdown) {
+    const entry = categoryMap.get(item.structure.category) ?? categoryMap.get('other')!;
+    entry.entries += 1;
+    entry.count += item.structure.count;
+    entry.total += item.total;
+  }
+
+  const categories = [...categoryMap.values()]
+    .filter((entry) => entry.entries > 0)
+    .map((entry) => ({
+      ...entry,
+      percent: totalRecharge > 0 ? (entry.total / totalRecharge) * 100 : 0,
+      averagePerStructure: entry.count > 0 ? entry.total / entry.count : 0,
+    }))
+    .sort((a, b) => b.total - a.total);
+
+  return {
+    totalRecharge,
+    totalStructures,
+    totalEntries: structures.length,
+    litres: totalRecharge * 1000,
+    millionLitres: (totalRecharge * 1000) / 1_000_000,
+    structures: structureBreakdown,
+    categories,
+    maxStructureTotal: structureBreakdown.reduce((max, item) => Math.max(max, item.total), 0),
+    maxCategoryTotal: categories.reduce((max, item) => Math.max(max, item.total), 0),
+  };
+}
+
+export function createEmptyProject(): StructureProject {
+  const now = new Date().toISOString();
+  return {
+    id: newProjectId(),
+    name: 'Untitled Recharge Project',
+    structures: [],
+    createdAt: now,
+    updatedAt: now,
+  };
+}
+
+export function createSampleProject(): StructureProject {
+  const project = createEmptyProject();
+  return {
+    ...project,
+    name: 'Sample Multi-Structure Project',
+    structures: [
+      {
+        id: newProjectId(),
+        name: 'Recharge shaft',
+        category: 'recharge_shaft',
+        count: 10,
+        rechargePerStructure: 120,
+      },
+      {
+        id: newProjectId(),
+        name: 'Check dam',
+        category: 'check_dam',
+        count: 5,
+        rechargePerStructure: 350,
+      },
+      {
+        id: newProjectId(),
+        name: 'Percolation tank',
+        category: 'percolation_tank',
+        count: 3,
+        rechargePerStructure: 200,
+      },
+      {
+        id: newProjectId(),
+        name: 'Recharge pit',
+        category: 'recharge_pit',
+        count: 15,
+        rechargePerStructure: 25,
+      },
+    ],
+  };
+}
+
+function sanitizeStructure(value: unknown): ProjectStructure | null {
+  if (!value || typeof value !== 'object') return null;
+  const raw = value as Partial<ProjectStructure>;
+  const category = STRUCTURE_CATEGORIES.some((item) => item.id === raw.category)
+    ? (raw.category as StructureCategoryId)
+    : inferCategoryId(String(raw.category ?? raw.name ?? ''));
+  const count = Number(raw.count);
+  const rechargePerStructure = Number(raw.rechargePerStructure);
+  if (!isFinite(count) || count <= 0 || !isFinite(rechargePerStructure) || rechargePerStructure < 0) {
+    return null;
+  }
+  return {
+    id: typeof raw.id === 'string' && raw.id ? raw.id : newProjectId(),
+    name: typeof raw.name === 'string' && raw.name.trim() ? raw.name.trim() : categoryLabel(category),
+    category,
+    count,
+    rechargePerStructure,
+  };
+}
+
+export function loadLocalProject(): StructureProject | null {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Partial<StructureProject>;
+    if (!parsed || typeof parsed !== 'object' || !Array.isArray(parsed.structures)) return null;
+    const structures = parsed.structures
+      .map(sanitizeStructure)
+      .filter((item): item is ProjectStructure => item !== null);
+    const now = new Date().toISOString();
+    return {
+      id: typeof parsed.id === 'string' && parsed.id ? parsed.id : newProjectId(),
+      name: typeof parsed.name === 'string' && parsed.name.trim() ? parsed.name.trim() : 'Untitled Recharge Project',
+      structures,
+      createdAt: typeof parsed.createdAt === 'string' ? parsed.createdAt : now,
+      updatedAt: typeof parsed.updatedAt === 'string' ? parsed.updatedAt : now,
+    };
+  } catch {
+    return null;
+  }
+}
+
+export function saveLocalProject(project: StructureProject): void {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(project));
+  } catch {
+    // Storage may be unavailable (private mode / full quota); ignore quietly.
+  }
+}
+
+export function categoryLabel(id: StructureCategoryId): string {
+  return STRUCTURE_CATEGORIES.find((category) => category.id === id)?.name ?? 'Other Structure';
+}
+
+export function categoryColor(id: StructureCategoryId): string {
+  return STRUCTURE_CATEGORIES.find((category) => category.id === id)?.color ?? '#64748b';
+}
+
+const CATEGORY_KEYWORDS: [StructureCategoryId, string[]][] = [
+  ['check_dam', ['check dam', 'checkdam', 'check-dam', 'check_dam']],
+  ['percolation_tank', ['percolation tank', 'percolation', 'perc tank', 'perctank', 'percolation_tank']],
+  ['recharge_shaft', ['recharge shaft', 'recharge_shaft', 'shaft']],
+  ['recharge_pit', ['recharge pit', 'recharge_pit', 'pit']],
+  ['bore_well', ['recharge bore well', 'bore well', 'borewell', 'bore_well']],
+  ['open_well', ['open well', 'dug well', 'open_well', 'dug_well']],
+  ['farm_pond', ['farm pond', 'farm_pond', 'pond']],
+];
+
+export function inferCategoryId(value: string): StructureCategoryId {
+  const normalized = value.trim().toLowerCase();
+  if (!normalized) return 'other';
+  for (const [id, keywords] of CATEGORY_KEYWORDS) {
+    if (keywords.some((keyword) => normalized.includes(keyword))) return id;
+  }
+  return 'other';
+}
+
+function normalizeHeader(value: unknown): string {
+  return String(value ?? '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '_')
+    .replace(/^_+|_+$/g, '');
+}
+
+const HEADER_ALIASES: Record<string, string[]> = {
+  name: [
+    'name',
+    'structure_name',
+    'structure',
+    'label',
+    'description',
+    'item',
+    'structure_label',
+  ],
+  category: [
+    'category',
+    'structure_type',
+    'structure_category',
+    'category_name',
+    'type',
+    'class',
+  ],
+  count: [
+    'count',
+    'number',
+    'quantity',
+    'qty',
+    'no',
+    'num',
+    'number_of_structures',
+    'number_of_structure',
+    'number_of_units',
+    'no_of_structures',
+    'structure_count',
+    'structures_count',
+    'units',
+  ],
+  recharge: [
+    'recharge_per_structure',
+    'recharge_per_structure_m',
+    'recharge_per_structure_m3',
+    'recharge_per_structure_m_3',
+    'recharge_per_structure_cubic_metre',
+    'recharge_per_structure_cubic_m',
+    'recharge_per_structure_cum',
+    'recharge_structure',
+    'recharge_per_unit',
+    'recharge_m3',
+    'recharge_cum',
+    'recharge_m',
+    'unit_recharge',
+    'recharge',
+    'q_m3',
+    'q_m_structure',
+    'q',
+  ],
+};
+
+function findColumn(headers: string[], field: keyof typeof HEADER_ALIASES): number {
+  const aliases = HEADER_ALIASES[field];
+  return headers.findIndex((header) => aliases.includes(header));
+}
+
+function parseNumber(value: unknown): number {
+  if (typeof value === 'number') return value;
+  const match = String(value ?? '')
+    .replace(/,/g, '')
+    .match(/-?\d+(?:\.\d+)?/);
+  return match ? Number(match[0]) : NaN;
+}
+
+export interface ParseStructuresResult {
+  structures: ProjectStructure[];
+  errors: string[];
+}
+
+export async function parseStructuresFile(file: File): Promise<ParseStructuresResult> {
+  const XLSX = await import('xlsx');
+  const errors: string[] = [];
+
+  let workbook;
+  try {
+    const isCsv = /\.csv$/i.test(file.name) || file.type === 'text/csv';
+    if (isCsv) {
+      workbook = XLSX.read(await file.text(), { type: 'string' });
+    } else {
+      workbook = XLSX.read(await file.arrayBuffer(), { type: 'array' });
+    }
+  } catch {
+    return { structures: [], errors: ['Could not read the spreadsheet file.'] };
+  }
+
+  const sheetName = workbook.SheetNames[0];
+  const sheet = sheetName ? workbook.Sheets[sheetName] : undefined;
+  if (!sheet) {
+    return { structures: [], errors: ['The workbook does not contain any sheets.'] };
+  }
+
+  const rows = XLSX.utils.sheet_to_json<unknown[]>(sheet, {
+    header: 1,
+    defval: '',
+    blankrows: false,
+  });
+  if (rows.length < 2) {
+    return {
+      structures: [],
+      errors: ['The sheet must contain a header row and at least one structure row.'],
+    };
+  }
+
+  let headerRowIndex = 0;
+  for (let i = 0; i < Math.min(rows.length, 15); i += 1) {
+    const candidate = (rows[i] ?? []).map(normalizeHeader);
+    if (
+      findColumn(candidate, 'recharge') !== -1 ||
+      findColumn(candidate, 'count') !== -1 ||
+      findColumn(candidate, 'category') !== -1
+    ) {
+      headerRowIndex = i;
+      break;
+    }
+  }
+
+  const headers = (rows[headerRowIndex] ?? []).map(normalizeHeader);
+  const nameCol = findColumn(headers, 'name');
+  const categoryCol = findColumn(headers, 'category');
+  const countCol = findColumn(headers, 'count');
+  const rechargeCol = findColumn(headers, 'recharge');
+
+  if (rechargeCol === -1) {
+    return {
+      structures: [],
+      errors: [
+        'Missing required column: recharge per structure. Expected a header such as "Recharge per Structure (m³)".',
+      ],
+    };
+  }
+
+  const structures: ProjectStructure[] = [];
+  for (let i = headerRowIndex + 1; i < rows.length; i += 1) {
+    const cells = rows[i] ?? [];
+    const rowLabel = `Row ${i + 1}`;
+    const nameText = nameCol >= 0 ? String(cells[nameCol] ?? '').trim() : '';
+    const categoryText = categoryCol >= 0 ? String(cells[categoryCol] ?? '').trim() : '';
+    const countText = countCol >= 0 ? cells[countCol] : '';
+    const rechargeText = cells[rechargeCol];
+
+    if (!nameText && !categoryText && String(countText ?? '').trim() === '' && String(rechargeText ?? '').trim() === '') {
+      continue;
+    }
+    if (/^(total|grand total|grand_total|sum)$/i.test(nameText)) continue;
+
+    const countRaw = String(countText ?? '').trim() === '' ? 1 : parseNumber(countText);
+    if (!isFinite(countRaw) || countRaw <= 0) {
+      errors.push(`${rowLabel}: count must be a positive number.`);
+      continue;
+    }
+
+    const recharge = parseNumber(rechargeText);
+    if (!isFinite(recharge) || recharge < 0) {
+      errors.push(`${rowLabel}: recharge per structure must be a non-negative number.`);
+      continue;
+    }
+
+    const category = inferCategoryId(categoryText || nameText);
+    const name = nameText || categoryLabel(category);
+    if (!nameText && !categoryText) {
+      errors.push(`${rowLabel}: structure name or category is required.`);
+      continue;
+    }
+
+    structures.push({
+      id: newProjectId(),
+      name,
+      category,
+      count: Math.max(1, Math.round(countRaw)),
+      rechargePerStructure: recharge,
+    });
+  }
+
+  if (structures.length === 0 && errors.length === 0) {
+    errors.push('No valid structure rows were found in the sheet.');
+  }
+
+  return { structures, errors };
+}
+
+function slugify(value: string): string {
+  return (
+    value
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-+|-+$/g, '')
+      .slice(0, 60) || 'recharge-project'
+  );
+}
+
+function setColumnWidths(sheet: Record<string, unknown>, widths: number[]): void {
+  sheet['!cols'] = widths.map((width) => ({ wch: width }));
+}
+
+export async function downloadStructureTemplate(): Promise<void> {
+  const XLSX = await import('xlsx');
+  const workbook = XLSX.utils.book_new();
+
+  const headers = [
+    'Structure Name',
+    'Category',
+    'Count',
+    'Recharge per Structure (m³)',
+    'Notes',
+  ];
+  const sampleRows = [
+    ['Recharge shaft', 'Recharge Shaft', 10, 120, 'Illustrative value'],
+    ['Check dam', 'Check Dam', 5, 350, 'Illustrative value'],
+    ['Percolation tank', 'Percolation Tank', 3, 200, 'Illustrative value'],
+    ['Recharge pit', 'Recharge Pit', 15, 25, 'Illustrative value'],
+  ];
+  const structureSheet = XLSX.utils.aoa_to_sheet([headers, ...sampleRows]);
+  setColumnWidths(structureSheet, [28, 20, 10, 28, 28]);
+  XLSX.utils.book_append_sheet(workbook, structureSheet, 'Structures');
+
+  const instructionRows = [
+    ['Column', 'Required', 'Description'],
+    ['Structure Name', 'Optional', 'A label for the structure (e.g. Recharge shaft A).'],
+    ['Category', 'Recommended', 'Recharge Shaft, Check Dam, Percolation Tank, Recharge Pit, Bore Well, Open Well, Farm Pond or Other.'],
+    ['Count', 'Required', 'Number of structures of this type. Defaults to 1 when blank.'],
+    ['Recharge per Structure (m³)', 'Required', 'Recharge volume contributed by one structure, in cubic metres.'],
+    ['Notes', 'Optional', 'Ignored during import; useful for documentation.'],
+  ];
+  const instructionSheet = XLSX.utils.aoa_to_sheet(instructionRows);
+  setColumnWidths(instructionSheet, [30, 14, 78]);
+  XLSX.utils.book_append_sheet(workbook, instructionSheet, 'Instructions');
+
+  XLSX.writeFile(workbook, 'recharge-structures-template.xlsx');
+}
+
+export async function exportProjectToExcel(
+  project: StructureProject,
+  summary: ProjectSummary
+): Promise<void> {
+  const XLSX = await import('xlsx');
+  const workbook = XLSX.utils.book_new();
+
+  const structureHeaders = [
+    'Structure Name',
+    'Category',
+    'Count',
+    'Recharge per Structure (m³)',
+    'Total Recharge (m³)',
+    'Contribution (%)',
+  ];
+  const structureRows = summary.structures.map((item) => [
+    item.structure.name,
+    categoryLabel(item.structure.category),
+    item.structure.count,
+    item.structure.rechargePerStructure,
+    Number(item.total.toFixed(3)),
+    Number(item.percent.toFixed(2)),
+  ]);
+  structureRows.push([
+    'TOTAL',
+    '',
+    summary.totalStructures,
+    '',
+    Number(summary.totalRecharge.toFixed(3)),
+    100,
+  ] as unknown as (string | number)[]);
+  const structureSheet = XLSX.utils.aoa_to_sheet([structureHeaders, ...structureRows]);
+  setColumnWidths(structureSheet, [28, 20, 10, 28, 22, 18]);
+  XLSX.utils.book_append_sheet(workbook, structureSheet, 'Structures');
+
+  const categoryHeaders = [
+    'Category',
+    'Entries',
+    'Count',
+    'Total Recharge (m³)',
+    'Share (%)',
+    'Average per Structure (m³)',
+  ];
+  const categoryRows = summary.categories.map((item) => [
+    item.category.name,
+    item.entries,
+    item.count,
+    Number(item.total.toFixed(3)),
+    Number(item.percent.toFixed(2)),
+    Number(item.averagePerStructure.toFixed(3)),
+  ]);
+  const categorySheet = XLSX.utils.aoa_to_sheet([categoryHeaders, ...categoryRows]);
+  setColumnWidths(categorySheet, [24, 10, 10, 22, 12, 28]);
+  XLSX.utils.book_append_sheet(workbook, categorySheet, 'Category Summary');
+
+  const projectRows = [
+    ['Project', project.name],
+    ['Generated', new Date().toISOString()],
+    ['Total structures', summary.totalStructures],
+    ['Structure entries', summary.totalEntries],
+    ['Total project recharge (m³)', Number(summary.totalRecharge.toFixed(3))],
+    ['Total project recharge (litres)', Number(summary.litres.toFixed(0))],
+    ['Total project recharge (ML)', Number(summary.millionLitres.toFixed(6))],
+  ];
+  const projectSheet = XLSX.utils.aoa_to_sheet(projectRows);
+  setColumnWidths(projectSheet, [34, 34]);
+  XLSX.utils.book_append_sheet(workbook, projectSheet, 'Project Summary');
+
+  XLSX.writeFile(workbook, `${slugify(project.name)}-recharge-summary.xlsx`);
+}
