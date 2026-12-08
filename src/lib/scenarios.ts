@@ -89,7 +89,7 @@ export function createSampleScenarioSet(base?: ScenarioBase): ScenarioSet {
   const set = createEmptyScenarioSet(base);
   return {
     ...set,
-    name: 'Sample what-if analysis',
+    name: 'DEMONSTRATION what-if analysis — synthetic, not for reporting',
     scenarios: set.scenarios.map((scenario, index) => ({
       ...scenario,
       name: ['Existing condition', 'Scenario A – expand', 'Scenario B – widen', 'Scenario C – maximum'][index],

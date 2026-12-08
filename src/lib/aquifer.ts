@@ -87,12 +87,12 @@ export function createDefaultAquiferModel(): AquiferModel {
   const now = new Date().toISOString();
   return {
     id: newAquiferId(),
-    name: 'Conceptual layered aquifer',
+    name: 'Conceptual layered aquifer — enter site-specific values',
     groundElevationM: 100,
     staticWaterLevelM: 6,
     rechargeRateMmYear: 220,
     pumpingRateM3Day: 180,
-    influenceAreaM2: 282600,
+    influenceAreaM2: 0,
     layers: [
       createAquiferLayer('topsoil'),
       createAquiferLayer('clay'),
@@ -162,7 +162,7 @@ export function loadLocalAquiferModel(): AquiferModel | null {
       staticWaterLevelM: isFinite(waterLevel) && waterLevel >= 0 ? waterLevel : 6,
       rechargeRateMmYear: isFinite(recharge) && recharge >= 0 ? recharge : 220,
       pumpingRateM3Day: isFinite(pumping) && pumping >= 0 ? pumping : 180,
-      influenceAreaM2: isFinite(area) && area > 0 ? area : 282600,
+      influenceAreaM2: isFinite(area) && area >= 0 ? area : 0,
       layers,
       createdAt: typeof parsed.createdAt === 'string' ? parsed.createdAt : now,
       updatedAt: typeof parsed.updatedAt === 'string' ? parsed.updatedAt : now,

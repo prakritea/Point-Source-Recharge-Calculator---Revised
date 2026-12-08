@@ -50,12 +50,22 @@ function fieldNumber(value: string, fallback: number): number {
 }
 
 export default function ScenarioSimulator({ base }: ScenarioSimulatorProps) {
-  const [set, setSet] = useState<ScenarioSet>(
-    () => loadLocalScenarioSet() ?? createSampleScenarioSet(base)
-  );
+  const [set, setSet] = useState<ScenarioSet>(() => {
+    const saved = loadLocalScenarioSet();
+    if (saved) return saved;
+    const now = new Date().toISOString();
+    return {
+      id: typeof crypto !== 'undefined' && crypto.randomUUID ? crypto.randomUUID() : `set-${Date.now()}`,
+      name: 'Recharge scenarios',
+      createdAt: now,
+      updatedAt: now,
+      scenarios: [createScenarioFromBase(base, 'Current inputs', 0)],
+    };
+  });
   const [status, setStatus] = useState<StatusMessage | null>(null);
 
   useEffect(() => {
+    if (set.name.toLowerCase().includes('demonstration')) return;
     saveLocalScenarioSet(set);
   }, [set]);
 
@@ -143,8 +153,9 @@ export default function ScenarioSimulator({ base }: ScenarioSimulatorProps) {
   };
 
   const resetSample = () => {
+    if (!window.confirm('Replace current scenarios with DEMONSTRATION DATA (synthetic, not for reporting)?')) return;
     setSet(createSampleScenarioSet(base));
-    setStatus({ tone: 'info', text: 'Sample what-if scenarios restored.' });
+    setStatus({ tone: 'info', text: 'DEMONSTRATION scenarios loaded (synthetic). Replace with project-specific assumptions before reporting.' });
   };
 
   const handleExport = async () => {
@@ -406,7 +417,7 @@ export default function ScenarioSimulator({ base }: ScenarioSimulatorProps) {
                 className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md text-[11px] font-semibold text-slate-500 hover:bg-white hover:text-slate-700 border border-transparent hover:border-slate-200"
               >
                 <RefreshCw size={11} />
-                Reset sample
+                Load demo data
               </button>
               <button
                 type="button"

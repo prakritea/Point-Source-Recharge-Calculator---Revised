@@ -251,9 +251,9 @@ export default function AquiferVisualizer() {
                 <span className="text-[10px] text-slate-500">Influence area (m²)</span>
                 <input
                   type="number"
-                  min={1}
+                  min={0}
                   value={model.influenceAreaM2}
-                  onChange={(event) => updateModel({ influenceAreaM2: Math.max(1, fieldNumber(event.target.value, model.influenceAreaM2)) })}
+                  onChange={(event) => updateModel({ influenceAreaM2: Math.max(0, fieldNumber(event.target.value, model.influenceAreaM2)) })}
                   className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 font-mono text-xs text-slate-700 outline-none focus:border-amber-400"
                 />
               </label>

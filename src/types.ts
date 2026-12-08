@@ -448,7 +448,7 @@ export const TOOLTIPS: Record<string, TooltipInfo> = {
     description: 'The estimated plan surface area in square metres (m²) influenced by the groundwater recharge structure.'
   },
   pointSourceRecharge: {
-    title: 'Point Source Recharge per Structure (Q)',
-    description: 'The estimated groundwater recharge volume in cubic metres (m³) contributed by a single recharge structure.'
+    title: 'Estimated groundwater storage change per structure (Q)',
+    description: 'Indicative groundwater storage-change volume in cubic metres (m³) computed as Sy × Hr × A under user-supplied assumptions. Not measured recharge and not proof of structure-attributable recharge.'
   }
 };

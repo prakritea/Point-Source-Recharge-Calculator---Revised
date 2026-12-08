@@ -230,7 +230,7 @@ export function createSampleMonitoringDataset(): MonitoringDataset {
 
   return {
     ...dataset,
-    name: 'Sample Groundwater Monitoring Dataset',
+    name: 'DEMONSTRATION Groundwater Dataset — synthetic, not for reporting',
     wells,
     constructionDate,
   };

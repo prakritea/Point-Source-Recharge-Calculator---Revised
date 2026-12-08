@@ -21,6 +21,7 @@ import {
   categoryColor,
   categoryLabel,
   computeProjectSummary,
+  createEmptyProject,
   createSampleProject,
   downloadStructureTemplate,
   exportProjectToExcel,
@@ -44,7 +45,7 @@ function formatNumber(value: number | null, decimals = 2): string {
 }
 
 export default function ProjectWorkspace() {
-  const [project, setProject] = useState<StructureProject>(() => loadLocalProject() ?? createSampleProject());
+  const [project, setProject] = useState<StructureProject>(() => loadLocalProject() ?? createEmptyProject());
   const [category, setCategory] = useState<StructureCategoryId>('recharge_shaft');
   const [name, setName] = useState('');
   const [count, setCount] = useState('1');
@@ -55,6 +56,7 @@ export default function ProjectWorkspace() {
   const summary = useMemo(() => computeProjectSummary(project.structures), [project.structures]);
 
   useEffect(() => {
+    if (project.name.toLowerCase().includes('demonstration')) return;
     saveLocalProject(project);
   }, [project]);
 
@@ -111,11 +113,17 @@ export default function ProjectWorkspace() {
   };
 
   const handleLoadSample = () => {
-    if (project.structures.length > 0 && !window.confirm('Replace the current project with the sample data?')) {
+    if (
+      project.structures.length > 0 &&
+      !window.confirm('Replace the current project with DEMONSTRATION DATA (synthetic, not for reporting)?')
+    ) {
       return;
     }
     setProject(createSampleProject());
-    setStatus({ tone: 'info', text: 'Sample project loaded.' });
+    setStatus({
+      tone: 'info',
+      text: 'DEMONSTRATION DATA loaded (synthetic). Replace with site-specific structures before reporting.',
+    });
   };
 
   const handleImport = async (file: File) => {
@@ -226,8 +234,8 @@ export default function ProjectWorkspace() {
             <span className="text-indigo-600">Σ</span>
             <span>(Count × Recharge per structure)</span>
           </div>
-          <p className="text-[10px] text-amber-600">
-            Sample project values are illustrative — replace them with site-specific estimates.
+          <p className="text-[10px] text-amber-700">
+            No sample values are loaded by default. Totals are calculated from structures you enter. Overlapping influence areas/double-counting are not auto-detected — review before reporting.
           </p>
         </div>
 
@@ -235,9 +243,10 @@ export default function ProjectWorkspace() {
           <button
             type="button"
             onClick={handleLoadSample}
-            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold text-slate-600 border border-slate-200 bg-white hover:bg-slate-50 transition-colors cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold text-amber-700 border border-amber-200 bg-amber-50 hover:bg-amber-100 transition-colors cursor-pointer"
+            title="Loads synthetic demonstration data — not for project reporting"
           >
-            <RefreshCw size={13} /> Load sample
+            <RefreshCw size={13} /> Load demo data
           </button>
           <button
             type="button"

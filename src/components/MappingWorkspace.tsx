@@ -671,11 +671,12 @@ export default function MappingWorkspace({
               </div>
               <div className="h-px bg-white/10 my-1" />
               <div className="flex items-end justify-between">
-                <span className="text-slate-300">Estimated recharge (Q)</span>
+                <span className="text-slate-300">Estimated storage change (Q)</span>
                 <span className="font-mono text-emerald-400 font-bold text-lg">
                   {formatNumber(previewRecharge, 2)} m³
                 </span>
               </div>
+              <p className="text-[10px] text-amber-200/90">Indicative only. Not measured recharge / not structure attribution.</p>
             </div>
             <button
               type="button"
@@ -687,8 +688,8 @@ export default function MappingWorkspace({
             </button>
             <p className="text-[10px] text-slate-400 leading-relaxed">
               {netRiseResult.netRise !== null
-                ? 'Uses the average rise from paired pre/post monsoon well readings.'
-                : 'Add pre- and post-monsoon readings to a well to derive the net rise automatically.'}
+                ? 'Uses average rise from paired pre/post readings (screening only; attribution/confounders not assessed).'
+                : 'Add pre- and post-monsoon readings to a well to derive a net rise estimate. No attribution is inferred.'}
             </p>
           </div>
 

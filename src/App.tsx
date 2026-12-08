@@ -4,6 +4,7 @@
  */
 
 import React, { useState, useMemo } from 'react';
+import { motion, AnimatePresence, MotionConfig } from 'motion/react';
 import {
   RotateCcw,
   BookOpen,
@@ -36,10 +37,11 @@ export default function App() {
   // --- STATE ---
   const [selectedFormationId, setSelectedFormationId] = useState<string | null>(null);
   const [isCustomYield, setIsCustomYield] = useState<boolean>(true);
-  const [customYieldInput, setCustomYieldInput] = useState<string>('0.0032');
-  const [netRiseGwlInput, setNetRiseGwlInput] = useState<string>('5');
-  const [apportionment, setApportionment] = useState<number>(78);
-  const [areaInfluenceInput, setAreaInfluenceInput] = useState<string>('282600');
+  const [customYieldInput, setCustomYieldInput] = useState<string>('');
+  const [netRiseGwlInput, setNetRiseGwlInput] = useState<string>('');
+  const [apportionment, setApportionment] = useState<number>(0);
+  const [areaInfluenceInput, setAreaInfluenceInput] = useState<string>('');
+  const [areaSource, setAreaSource] = useState<'manual' | 'gis-polygon' | 'unset'>('unset');
   
   // Modals / Guides
   const [isAboutModalOpen, setIsAboutModalOpen] = useState<boolean>(false);
@@ -49,6 +51,15 @@ export default function App() {
   const [activeView, setActiveView] = useState<
     'calculator' | 'map' | 'project' | 'monitoring' | 'rainfall' | 'lab'
   >('calculator');
+
+  const workspaceViews = [
+    { id: 'calculator', label: 'Recharge Calculator', Icon: Calculator },
+    { id: 'map', label: 'GIS Mapping', Icon: MapIcon },
+    { id: 'project', label: 'Multi-Structure Project', Icon: Boxes },
+    { id: 'monitoring', label: 'Monitoring', Icon: Activity },
+    { id: 'rainfall', label: 'Rainfall', Icon: CloudRain },
+    { id: 'lab', label: 'Model Lab', Icon: FlaskConical },
+  ] as const;
 
   // --- DERIVED / CALCULATED STATES ---
   const selectedFormation = useMemo(() => {
@@ -154,10 +165,22 @@ export default function App() {
   const handleReset = () => {
     setSelectedFormationId(null);
     setIsCustomYield(true);
+    setCustomYieldInput('');
+    setNetRiseGwlInput('');
+    setApportionment(0);
+    setAreaInfluenceInput('');
+    setAreaSource('unset');
+    setShowNotice(true);
+  };
+
+  const handleLoadExample = () => {
+    setSelectedFormationId(null);
+    setIsCustomYield(true);
     setCustomYieldInput('0.0032');
     setNetRiseGwlInput('5');
     setApportionment(78);
     setAreaInfluenceInput('282600');
+    setAreaSource('manual');
     setShowNotice(true);
   };
 
@@ -179,6 +202,7 @@ export default function App() {
   };
 
   return (
+    <MotionConfig reducedMotion="user">
     <div className="min-h-screen bg-slate-50 text-slate-800 flex flex-col font-sans antialiased">
       {/* TOP CONTACT BAR */}
       <div className="bg-brand-navy text-sky-100">
@@ -273,15 +297,20 @@ export default function App() {
 
         {/* DEFAULT VALUES WARNING / NOTICE */}
         {showNotice && (
-          <div className="border-l-2 border-amber-500 bg-amber-50 px-3 py-2 flex items-center gap-2 text-amber-900 relative">
-            <Info size={14} className="text-amber-600 shrink-0" />
-            <p className="text-[11px] leading-snug pr-5">
-              <span className="font-bold">Sample parameters loaded</span> (Sy 0.0032 · Rise 5 m · Apportionment 78% · Area 282,600 m²). Replace with site-specific data before relying on results.
-            </p>
+          <div className="border-l-2 border-amber-500 bg-amber-50 px-3 py-2 flex items-start gap-2 text-amber-900 relative">
+            <Info size={14} className="text-amber-600 shrink-0 mt-0.5" />
+            <div className="text-[11px] leading-snug pr-5">
+              <p>
+                <span className="font-bold">No project data loaded.</span> Enter site-specific parameters or draw/import an influence area in GIS. Outputs are indicative storage-change estimates only and require hydrogeological validation.
+              </p>
+              <button type="button" onClick={handleLoadExample} className="mt-1 font-semibold underline underline-offset-2 text-amber-800 hover:text-amber-950 cursor-pointer">
+                Load illustrative example (not for reporting)
+              </button>
+            </div>
             <button
               type="button"
               onClick={() => setShowNotice(false)}
-              className="absolute right-2 top-1/2 -translate-y-1/2 text-amber-500 hover:text-amber-700 focus:outline-none cursor-pointer"
+              className="absolute right-2 top-2 text-amber-500 hover:text-amber-700 focus:outline-none cursor-pointer"
               aria-label="Dismiss notice"
             >
               <X size={14} />
@@ -291,89 +320,51 @@ export default function App() {
 
         {/* WORKSPACE VIEW SWITCHER */}
         <div className="flex flex-wrap items-center gap-1 border-b border-slate-200">
-          <button
-            type="button"
-            onClick={() => setActiveView('calculator')}
-            className={`relative -mb-px flex items-center gap-1.5 px-3 py-2.5 border-b-2 text-xs font-semibold transition-colors cursor-pointer ${
-              activeView === 'calculator'
-                ? 'border-brand-blue text-brand-blue'
-                : 'border-transparent text-slate-500 hover:text-brand-navy'
-            }`}
-          >
-            <Calculator size={14} />
-            Recharge Calculator
-          </button>
-          <button
-            type="button"
-            onClick={() => setActiveView('map')}
-            className={`relative -mb-px flex items-center gap-1.5 px-3 py-2.5 border-b-2 text-xs font-semibold transition-colors cursor-pointer ${
-              activeView === 'map'
-                ? 'border-brand-blue text-brand-blue'
-                : 'border-transparent text-slate-500 hover:text-brand-navy'
-            }`}
-          >
-            <MapIcon size={14} />
-            GIS Mapping
-          </button>
-          <button
-            type="button"
-            onClick={() => setActiveView('project')}
-            className={`relative -mb-px flex items-center gap-1.5 px-3 py-2.5 border-b-2 text-xs font-semibold transition-colors cursor-pointer ${
-              activeView === 'project'
-                ? 'border-brand-blue text-brand-blue'
-                : 'border-transparent text-slate-500 hover:text-brand-navy'
-            }`}
-          >
-            <Boxes size={14} />
-            Multi-Structure Project
-          </button>
-          <button
-            type="button"
-            onClick={() => setActiveView('monitoring')}
-            className={`relative -mb-px flex items-center gap-1.5 px-3 py-2.5 border-b-2 text-xs font-semibold transition-colors cursor-pointer ${
-              activeView === 'monitoring'
-                ? 'border-brand-blue text-brand-blue'
-                : 'border-transparent text-slate-500 hover:text-brand-navy'
-            }`}
-          >
-            <Activity size={14} />
-            Monitoring
-          </button>
-          <button
-            type="button"
-            onClick={() => setActiveView('rainfall')}
-            className={`relative -mb-px flex items-center gap-1.5 px-3 py-2.5 border-b-2 text-xs font-semibold transition-colors cursor-pointer ${
-              activeView === 'rainfall'
-                ? 'border-brand-blue text-brand-blue'
-                : 'border-transparent text-slate-500 hover:text-brand-navy'
-            }`}
-          >
-            <CloudRain size={14} />
-            Rainfall
-          </button>
-          <button
-            type="button"
-            onClick={() => setActiveView('lab')}
-            className={`relative -mb-px flex items-center gap-1.5 px-3 py-2.5 border-b-2 text-xs font-semibold transition-colors cursor-pointer ${
-              activeView === 'lab'
-                ? 'border-brand-blue text-brand-blue'
-                : 'border-transparent text-slate-500 hover:text-brand-navy'
-            }`}
-          >
-            <FlaskConical size={14} />
-            Model Lab
-          </button>
+          {workspaceViews.map(({ id, label, Icon }) => {
+            const isActive = activeView === id;
+            return (
+              <button
+                key={id}
+                type="button"
+                onClick={() => setActiveView(id)}
+                className={`relative -mb-px flex items-center gap-1.5 px-3 py-2.5 text-xs font-semibold transition-colors cursor-pointer active:scale-[0.98] ${
+                  isActive
+                    ? 'text-brand-blue'
+                    : 'text-slate-500 hover:text-brand-navy'
+                }`}
+              >
+                <Icon size={14} />
+                {label}
+                {isActive && (
+                  <motion.span
+                    layoutId="workspace-tab-underline"
+                    className="absolute inset-x-0 -bottom-px h-0.5 bg-brand-blue"
+                    transition={{ type: 'spring', stiffness: 500, damping: 40 }}
+                  />
+                )}
+              </button>
+            );
+          })}
         </div>
 
+        <AnimatePresence mode="wait" initial={false}>
+        <motion.div
+          key={activeView}
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: 0.18, ease: 'easeOut' }}
+        >
         {activeView === 'map' ? (
           <MappingWorkspace
             areaInfluenceM2={areaInfluence}
             netRiseGwl={netRiseGwl || 0}
             specificYield={specificYield}
             apportionment={apportionment}
-            onAreaChange={(area) =>
-              setAreaInfluenceInput(area === null ? '' : String(Math.round(area)))
-            }
+            onAreaChange={(area) => {
+              setAreaInfluenceInput(area === null ? '' : String(Math.round(area)));
+              setAreaSource(area === null ? 'unset' : 'gis-polygon');
+            }}
             onNetRiseChange={(rise) => setNetRiseGwlInput(String(rise))}
             onGenerateAssessment={() => setActiveView('calculator')}
           />
@@ -390,10 +381,10 @@ export default function App() {
         ) : activeView === 'lab' ? (
           <ModelLabWorkspace
             base={{
-              specificYield: specificYield ?? 0.0032,
-              netRiseM: netRiseGwl ?? 5,
+              specificYield: specificYield ?? 0,
+              netRiseM: netRiseGwl ?? 0,
               apportionmentPct: apportionment,
-              areaInfluenceM2: areaInfluence ?? 282600,
+              areaInfluenceM2: areaInfluence ?? 0,
             }}
           />
         ) : (
@@ -403,17 +394,17 @@ export default function App() {
           {/* PRIMARY OUTPUT — leads the view so it stays visible while editing */}
           <section
             className="lg:col-span-12 bg-brand-navy text-white border border-brand-navy"
-            aria-label="Primary result: point source recharge per structure"
+            aria-label="Primary result: estimated groundwater storage change per structure"
           >
             <div className="flex flex-col gap-4 px-5 py-4 sm:px-6 md:flex-row md:items-center md:justify-between">
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="text-[10px] font-bold uppercase tracking-[0.16em] text-sky-200/70">
-                    Point Source Recharge per Structure
+                    Estimated groundwater storage change (indicative)
                   </span>
                   {isValid ? (
-                    <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-emerald-300">
-                      <CheckCircle size={11} /> CGWB calculated
+                    <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-amber-200">
+                      <AlertTriangle size={11} /> Requires hydrogeological validation
                     </span>
                   ) : (
                     <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-amber-300">
@@ -422,18 +413,28 @@ export default function App() {
                   )}
                 </div>
                 <div className="mt-1 flex items-baseline gap-2">
-                  <span className="font-mono text-3xl sm:text-4xl font-bold tracking-tight text-white">
+                  <motion.span
+                    key={isValid && pointSourceRecharge !== null ? pointSourceRecharge : 'invalid'}
+                    initial={{ opacity: 0.35, y: 4 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ duration: 0.25, ease: 'easeOut' }}
+                    className="font-mono text-3xl sm:text-4xl font-bold tracking-tight text-white"
+                  >
                     {isValid ? formatNumber(pointSourceRecharge || 0, 3) : '—'}
-                  </span>
+                  </motion.span>
                   <span className="font-mono text-base text-sky-200/70">m³</span>
-                  <span className="text-[11px] text-sky-200/50">per structure / year</span>
+                  <span className="text-[11px] text-sky-200/50">per structure / year (under assumptions)</span>
                 </div>
                 {isValid && (
                   <div className="mt-1 font-mono text-[11px] text-sky-100/70">
                     = Sy {specificYield !== null ? formatNumber(specificYield, 5) : '0'} × Hr{' '}
                     {formatNumber(apportionedRise, 3)} m × A {formatNumber(areaInfluence || 0, 0)} m²
+                    <span className="ml-2 text-sky-200/50 font-sans">[area: {areaSource === 'gis-polygon' ? 'GIS polygon' : areaSource === 'manual' ? 'manual' : 'not set'}]</span>
                   </div>
                 )}
+                <p className="mt-2 text-[10px] text-sky-100/65 max-w-3xl">
+                  Not measured recharge and not proof of structure-attributable recharge. Use for screening only unless supported by site data and qualified hydrogeological review.
+                </p>
               </div>
 
               <div className="flex flex-wrap items-center gap-x-6 gap-y-2 md:border-l md:border-white/15 md:pl-6">
@@ -692,7 +693,7 @@ export default function App() {
                     </label>
                     <Tooltip content={TOOLTIPS.areaInfluence} id="tooltip-area" />
                   </div>
-                  <span className="text-xs font-medium text-slate-400">Unit: Square Metres (m²)</span>
+                  <span className="text-xs font-medium text-slate-400">Unit: m² · Source: {areaSource === 'gis-polygon' ? 'GIS polygon' : areaSource === 'manual' ? 'Manual' : 'Not set'}</span>
                 </div>
                 <div className="relative rounded-xl shadow-2xs">
                   <input
@@ -704,7 +705,10 @@ export default function App() {
                     }`}
                     placeholder="e.g. 282600"
                     value={areaInfluenceInput}
-                    onChange={(e) => setAreaInfluenceInput(e.target.value)}
+                    onChange={(e) => {
+                      setAreaInfluenceInput(e.target.value);
+                      setAreaSource(e.target.value.trim() === '' ? 'unset' : 'manual');
+                    }}
                   />
                   <div className="absolute inset-y-0 right-0 pr-3 flex items-center pointer-events-none">
                     <span className="text-xs font-semibold text-slate-400 font-sans">m²</span>
@@ -761,6 +765,8 @@ export default function App() {
 
         </div>
         )}
+        </motion.div>
+        </AnimatePresence>
       </main>
 
       {/* FOOTER */}
@@ -860,9 +866,24 @@ export default function App() {
       </footer>
 
       {/* METHODOLOGY & ABOUT CALCULATION MODAL */}
+      <AnimatePresence>
       {isAboutModalOpen && (
-        <div className="fixed inset-0 z-50 overflow-y-auto bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl max-w-2xl w-full overflow-hidden shadow-xl border border-slate-200 animate-in fade-in zoom-in-95 duration-200">
+        <motion.div
+          className="fixed inset-0 z-50 overflow-y-auto bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: 0.18, ease: 'easeOut' }}
+          onClick={() => setIsAboutModalOpen(false)}
+        >
+          <motion.div
+            className="bg-white rounded-3xl max-w-2xl w-full overflow-hidden shadow-xl border border-slate-200"
+            initial={{ opacity: 0, scale: 0.96, y: 12 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            exit={{ opacity: 0, scale: 0.98, y: 8 }}
+            transition={{ duration: 0.22, ease: 'easeOut' }}
+            onClick={(e) => e.stopPropagation()}
+          >
             {/* Modal Header */}
             <div className="bg-brand-navy text-white px-6 py-5 flex items-center justify-between">
               <div className="flex items-center gap-2">
@@ -932,9 +953,11 @@ export default function App() {
                 Got it, thank you
               </button>
             </div>
-          </div>
-        </div>
+          </motion.div>
+        </motion.div>
       )}
+      </AnimatePresence>
     </div>
+    </MotionConfig>
   );
 }

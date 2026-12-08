@@ -39,6 +39,7 @@ import {
   saveLocalRainfallDataset,
 } from '../lib/rainfall';
 import {
+  createEmptyMonitoringDataset,
   createSampleMonitoringDataset,
   formatDateRange,
   formatMonth,
@@ -107,7 +108,7 @@ function annualSourceLabel(source: string): string {
 
 export default function RainfallWorkspace({ onNavigateToMonitoring }: RainfallWorkspaceProps) {
   const [dataset, setDataset] = useState<RainfallDataset>(
-    () => loadLocalRainfallDataset() ?? createSampleRainfallDataset()
+    () => loadLocalRainfallDataset() ?? createEmptyRainfallDataset()
   );
   const [status, setStatus] = useState<StatusMessage | null>(null);
   const [busy, setBusy] = useState(false);
@@ -125,10 +126,11 @@ export default function RainfallWorkspace({ onNavigateToMonitoring }: RainfallWo
     if (saved && saved.wells.length > 0) {
       return { dataset: saved, source: 'saved' };
     }
-    return { dataset: createSampleMonitoringDataset(), source: 'sample' };
+    return { dataset: createEmptyMonitoringDataset(), source: 'saved' };
   });
 
   useEffect(() => {
+    if (dataset.name.toLowerCase().includes('demonstration')) return;
     saveLocalRainfallDataset(dataset);
   }, [dataset]);
 
@@ -296,7 +298,7 @@ export default function RainfallWorkspace({ onNavigateToMonitoring }: RainfallWo
   const handleLoadSample = () => {
     if (
       dataset.entries.length > 0 &&
-      !window.confirm('Replace the current rainfall data with the sample dataset?')
+      !window.confirm('Replace the current rainfall data with DEMONSTRATION DATA (synthetic, not for reporting)?')
     ) {
       return;
     }
@@ -304,7 +306,7 @@ export default function RainfallWorkspace({ onNavigateToMonitoring }: RainfallWo
     setDataset(sample);
     setEntryFilter('monthly');
     setScatterLag(0);
-    setStatus({ tone: 'info', text: 'Sample rainfall dataset loaded.' });
+    setStatus({ tone: 'info', text: 'DEMONSTRATION DATA loaded (synthetic). Do not use for project reporting.' });
   };
 
   const handleClear = () => {
@@ -406,12 +408,13 @@ export default function RainfallWorkspace({ onNavigateToMonitoring }: RainfallWo
   };
 
   const handleLoadSampleGroundwater = () => {
+    if (!window.confirm('Load DEMONSTRATION groundwater data (synthetic, not for reporting)?')) return;
     const sample = createSampleMonitoringDataset();
     setGroundwater({ dataset: sample, source: 'sample' });
     setSelectedWellId(sample.wells[0]?.id ?? null);
     setStatus({
       tone: 'info',
-      text: 'Sample groundwater data loaded for demonstration. It is not saved to the monitoring dataset.',
+      text: 'DEMONSTRATION groundwater data loaded (synthetic). Not saved to monitoring storage; do not use for reporting.',
     });
   };
 
@@ -460,7 +463,7 @@ export default function RainfallWorkspace({ onNavigateToMonitoring }: RainfallWo
   const sourceBadge =
     groundwater.source === 'saved'
       ? { label: 'Saved monitoring data', tone: 'bg-emerald-50 text-emerald-700 border-emerald-200' }
-      : { label: 'Sample (not saved)', tone: 'bg-amber-50 text-amber-700 border-amber-200' };
+      : { label: 'DEMONSTRATION (synthetic)', tone: 'bg-amber-50 text-amber-700 border-amber-200' };
 
   return (
     <div className="space-y-5">
@@ -481,7 +484,7 @@ export default function RainfallWorkspace({ onNavigateToMonitoring }: RainfallWo
             onClick={handleLoadSample}
             className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold text-slate-600 border border-slate-200 bg-white hover:bg-slate-50 transition-colors cursor-pointer"
           >
-            <RefreshCw size={13} /> Load sample
+            <RefreshCw size={13} /> Load demo data
           </button>
           <button
             type="button"
@@ -725,10 +728,9 @@ export default function RainfallWorkspace({ onNavigateToMonitoring }: RainfallWo
               </span>
             </div>
 
-            {groundwater.source === 'sample' && (
+            {groundwater.dataset.wells.length === 0 && (
               <p className="mb-3 rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-1.5 text-[10px] text-amber-700">
-                No saved monitoring dataset was found, so illustrative sample wells are being used. They
-                are not saved automatically.
+                No monitoring dataset loaded. Import groundwater data or load demonstration data explicitly (not for reporting).
               </p>
             )}
 
@@ -802,7 +804,7 @@ export default function RainfallWorkspace({ onNavigateToMonitoring }: RainfallWo
                 onClick={handleLoadSampleGroundwater}
                 className="inline-flex items-center gap-1 px-2.5 py-1.5 text-[10px] font-semibold rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50 cursor-pointer"
               >
-                <Database size={12} /> Sample wells
+                <Database size={12} /> Demo wells
               </button>
               <label
                 className={`inline-flex items-center gap-1 px-2.5 py-1.5 text-[10px] font-semibold rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50 cursor-pointer ${
@@ -1087,7 +1089,7 @@ export default function RainfallWorkspace({ onNavigateToMonitoring }: RainfallWo
             <Database size={28} className="mx-auto text-slate-300 mb-2" />
             <p className="text-sm font-medium text-slate-500">Add groundwater observations to test correlation.</p>
             <p className="text-xs text-slate-400 mt-1">
-              Load sample wells above, import a spreadsheet, or manage wells in the Monitoring tab.
+              Load demonstration wells above, import a spreadsheet, or manage wells in the Monitoring tab.
             </p>
             <button
               type="button"

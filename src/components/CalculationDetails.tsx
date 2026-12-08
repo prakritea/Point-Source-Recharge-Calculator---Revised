@@ -4,6 +4,7 @@
  */
 
 import React, { useState } from 'react';
+import { motion, AnimatePresence } from 'motion/react';
 import { ChevronDown, ChevronUp, Calculator, ArrowRight, ArrowDown } from 'lucide-react';
 
 interface CalculationDetailsProps {
@@ -59,8 +60,17 @@ export default function CalculationDetails({
       </button>
 
       {/* Details Panel */}
+      <AnimatePresence initial={false}>
       {isOpen && (
-        <div id="calculation-details-panel" className="p-5 border-t border-slate-100 bg-white space-y-6">
+        <motion.div
+          id="calculation-details-panel"
+          initial={{ height: 0, opacity: 0 }}
+          animate={{ height: 'auto', opacity: 1 }}
+          exit={{ height: 0, opacity: 0 }}
+          transition={{ duration: 0.22, ease: 'easeInOut' }}
+          className="overflow-hidden border-t border-slate-100 bg-white"
+        >
+        <div className="p-5 space-y-6">
           {!isValid ? (
             <div className="text-center py-4 text-slate-400 font-sans text-sm">
               Please enter valid input values to display the calculation steps.
@@ -144,7 +154,9 @@ export default function CalculationDetails({
             </div>
           )}
         </div>
+        </motion.div>
       )}
+      </AnimatePresence>
     </div>
   );
 }

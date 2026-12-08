@@ -127,7 +127,7 @@ export function createSampleProject(): StructureProject {
   const project = createEmptyProject();
   return {
     ...project,
-    name: 'Sample Multi-Structure Project',
+    name: 'DEMONSTRATION PROJECT — not for reporting',
     structures: [
       {
         id: newProjectId(),

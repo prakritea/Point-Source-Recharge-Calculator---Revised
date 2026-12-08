@@ -188,7 +188,7 @@ export function createSampleRainfallDataset(): RainfallDataset {
 
   return {
     ...dataset,
-    name: 'Sample Rainfall Dataset',
+    name: 'DEMONSTRATION Rainfall Dataset — synthetic, not for reporting',
     entries,
   };
 }

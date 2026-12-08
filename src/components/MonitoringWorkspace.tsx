@@ -127,7 +127,7 @@ export default function MonitoringWorkspace({
   onNavigateToCalculator,
 }: MonitoringWorkspaceProps) {
   const [dataset, setDataset] = useState<MonitoringDataset>(
-    () => loadLocalMonitoringDataset() ?? createSampleMonitoringDataset()
+    () => loadLocalMonitoringDataset() ?? createEmptyMonitoringDataset()
   );
   const [status, setStatus] = useState<StatusMessage | null>(null);
   const [busy, setBusy] = useState(false);
@@ -141,6 +141,7 @@ export default function MonitoringWorkspace({
   const [readingRainfall, setReadingRainfall] = useState('');
 
   useEffect(() => {
+    if (dataset.name.toLowerCase().includes('demonstration')) return;
     saveLocalMonitoringDataset(dataset);
   }, [dataset]);
 
@@ -325,14 +326,21 @@ export default function MonitoringWorkspace({
   };
 
   const handleLoadSample = () => {
-    if (dataset.wells.length > 0 && !window.confirm('Replace the current monitoring data with the sample dataset?')) {
+    if (
+      dataset.wells.length > 0 &&
+      !window.confirm(
+        'Replace the current monitoring data with DEMONSTRATION DATA (synthetic, not for reporting)?'
+      )
+    ) {
       return;
     }
     const sample = createSampleMonitoringDataset();
     setDataset(sample);
     setSelectedWellId(sample.wells[0]?.id ?? null);
-    setHiddenWellIds([]);
-    setStatus({ tone: 'info', text: 'Sample monitoring dataset loaded.' });
+    setStatus({
+      tone: 'info',
+      text: 'DEMONSTRATION DATA loaded (synthetic). Do not use for project reporting or recharge claims.',
+    });
   };
 
   const handleClear = () => {
@@ -433,7 +441,7 @@ export default function MonitoringWorkspace({
             onClick={handleLoadSample}
             className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold text-slate-600 border border-slate-200 bg-white hover:bg-slate-50 transition-colors cursor-pointer"
           >
-            <RefreshCw size={13} /> Load sample
+            <RefreshCw size={13} /> Load demo data
           </button>
           <button
             type="button"
@@ -493,9 +501,9 @@ export default function MonitoringWorkspace({
               onChange={(event) => updateDataset((prev) => ({ ...prev, name: event.target.value }))}
               className="w-full px-3 py-2 text-sm font-medium bg-white border border-slate-200 rounded-lg focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100"
             />
-            {dataset.name.toLowerCase().includes('sample') && (
-              <p className="mt-1 text-[9px] text-amber-600">
-                Sample values are illustrative — replace them with site-specific monitoring readings.
+            {dataset.name.toLowerCase().includes('demonstration') && (
+              <p className="mt-1 text-[9px] text-amber-700">
+                DEMONSTRATION DATA (synthetic). Not saved to operational storage; do not use for reporting.
               </p>
             )}
           </div>
