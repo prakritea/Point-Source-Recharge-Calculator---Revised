@@ -1,10 +1,132 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap');
 @import "tailwindcss";
 
+/*
+ * Waterloo Scale brand theme
+ * Palette + typography derived from waterlooscale.in so the whole app
+ * (all workspaces/components) inherits the brand automatically.
+ */
 @theme {
-  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
-  --font-display: "Space Grotesk", sans-serif;
+  --font-sans: "Noto Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Noto Sans", ui-sans-serif, system-ui, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+
+  /* Brand tokens */
+  --color-brand-navy: #0E3A60;
+  --color-brand-blue: #1A5FA8;
+  --color-brand-blue-dk: #124A86;
+  --color-brand-blue-lt: #EAF2F9;
+  --color-brand-ink: #1C2A36;
+  --color-brand-ink-soft: #54687A;
+  --color-brand-surface: #F5F8FA;
+  --color-brand-rule: #DBE3EA;
+  --color-brand-accent: #C8651C;
+
+  /* Primary blue (sky / cyan / teal) */
+  --color-sky-50: #EAF2F9;
+  --color-sky-100: #D8E7F4;
+  --color-sky-200: #B8D2EA;
+  --color-sky-300: #8DB4D9;
+  --color-sky-400: #5A8FC2;
+  --color-sky-500: #3572AC;
+  --color-sky-600: #1A5FA8;
+  --color-sky-700: #124A86;
+  --color-sky-800: #0E3A60;
+  --color-sky-850: #0A2740;
+  --color-sky-900: #0B2C49;
+  --color-sky-950: #071E33;
+
+  --color-cyan-50: #EAF2F9;
+  --color-cyan-600: #1A5FA8;
+
+  --color-teal-50: #EAF2F9;
+  --color-teal-200: #B8D2EA;
+  --color-teal-300: #8DB4D9;
+  --color-teal-500: #3572AC;
+  --color-teal-600: #1A5FA8;
+  --color-teal-700: #124A86;
+  --color-teal-800: #0E3A60;
+
+  /* Navy (indigo / violet) */
+  --color-indigo-50: #EEF3F8;
+  --color-indigo-100: #DCE7F1;
+  --color-indigo-200: #B9CDE4;
+  --color-indigo-300: #8AAACF;
+  --color-indigo-400: #5C87B5;
+  --color-indigo-500: #3A6A9B;
+  --color-indigo-600: #245380;
+  --color-indigo-700: #16406A;
+  --color-indigo-800: #0E3A60;
+  --color-indigo-900: #0B2C49;
+  --color-indigo-950: #071E33;
+
+  --color-violet-50: #EEF3F8;
+  --color-violet-100: #DCE7F1;
+  --color-violet-200: #B9CDE4;
+  --color-violet-300: #8AAACF;
+  --color-violet-400: #5C87B5;
+  --color-violet-500: #3A6A9B;
+  --color-violet-600: #245380;
+  --color-violet-700: #16406A;
+  --color-violet-800: #0E3A60;
+
+  /* Orange accent (amber) */
+  --color-amber-50: #FBF1EA;
+  --color-amber-100: #F6E0D1;
+  --color-amber-200: #EDC0A3;
+  --color-amber-300: #E29A6E;
+  --color-amber-400: #D67D45;
+  --color-amber-500: #C8651C;
+  --color-amber-600: #AD5316;
+  --color-amber-700: #8C4212;
+  --color-amber-800: #6E3410;
+  --color-amber-900: #58290D;
+
+  /* Ink / surface greys (slate) */
+  --color-slate-50: #F5F8FA;
+  --color-slate-100: #EDF2F6;
+  --color-slate-150: #E4EBF1;
+  --color-slate-200: #DBE3EA;
+  --color-slate-300: #C2CFDA;
+  --color-slate-400: #8EA0B2;
+  --color-slate-500: #6B7E90;
+  --color-slate-600: #54687A;
+  --color-slate-700: #3D4E5E;
+  --color-slate-800: #2A3B4A;
+  --color-slate-900: #1C2A36;
+  --color-slate-950: #121D26;
+
+  /* Editorial radii — the brand site uses near-square 3px corners */
+  --radius-xs: 2px;
+  --radius-sm: 3px;
+  --radius-md: 3px;
+  --radius-lg: 4px;
+  --radius-xl: 4px;
+  --radius-2xl: 5px;
+  --radius-3xl: 6px;
+
+  /* Restrained elevation — no floaty drop shadows */
+  --shadow-2xs: 0 1px 1px rgba(14, 58, 96, 0.03);
+  --shadow-xs: 0 1px 2px rgba(14, 58, 96, 0.04);
+  --shadow-sm: 0 1px 3px rgba(14, 58, 96, 0.06);
+  --shadow-md: 0 2px 6px rgba(14, 58, 96, 0.06);
+  --shadow-lg: 0 6px 16px rgba(14, 58, 96, 0.08);
+  --shadow-xl: 0 12px 28px rgba(14, 58, 96, 0.1);
+}
+
+body {
+  background: var(--color-brand-surface);
+  color: var(--color-brand-ink);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+h1, h2, h3, h4 {
+  letter-spacing: -0.012em;
+}
+
+.font-mono {
+  font-variant-numeric: tabular-nums;
 }
 
 /* Leaflet map overlays */
@@ -27,7 +149,7 @@
   position: absolute;
   inset: 0;
   border-radius: 9999px;
-  background: rgba(2, 132, 199, 0.22);
+  background: rgba(26, 95, 168, 0.22);
   animation: gw-pulse 2s ease-out infinite;
 }
 
@@ -36,9 +158,9 @@
   width: 15px;
   height: 15px;
   border-radius: 9999px;
-  background: #0284c7;
+  background: #1A5FA8;
   border: 2.5px solid #ffffff;
-  box-shadow: 0 1px 4px rgba(2, 44, 80, 0.45);
+  box-shadow: 0 1px 4px rgba(14, 58, 96, 0.45);
 }
 
 @keyframes gw-pulse {
@@ -57,43 +179,43 @@
   width: 100%;
   height: 100%;
   border-radius: 9999px;
-  background: var(--gw-well-color, #64748b);
+  background: var(--gw-well-color, #6B7E90);
   border: 2px solid #ffffff;
-  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.4);
+  box-shadow: 0 1px 3px rgba(28, 42, 54, 0.4);
 }
 
 .gw-well-marker--selected {
-  box-shadow: 0 0 0 3px rgba(14, 165, 233, 0.55), 0 1px 4px rgba(15, 23, 42, 0.4);
+  box-shadow: 0 0 0 3px rgba(26, 95, 168, 0.55), 0 1px 4px rgba(28, 42, 54, 0.4);
 }
 
 .gw-area-label {
   transform: translate(-50%, -50%);
   white-space: nowrap;
   background: rgba(255, 255, 255, 0.95);
-  border: 1px solid #bae6fd;
-  color: #075985;
+  border: 1px solid #B8D2EA;
+  color: #124A86;
   font-family: "JetBrains Mono", ui-monospace, monospace;
   font-size: 11px;
   font-weight: 600;
   padding: 2px 8px;
   border-radius: 9999px;
-  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.15);
+  box-shadow: 0 1px 4px rgba(14, 58, 96, 0.15);
 }
 
 .gw-area-label--draft {
-  border-color: #fcd34d;
-  color: #92400e;
+  border-color: #E29A6E;
+  color: #8C4212;
 }
 
 .gw-popup {
-  font-family: "Inter", ui-sans-serif, system-ui, sans-serif;
+  font-family: "Noto Sans", ui-sans-serif, system-ui, sans-serif;
   min-width: 170px;
 }
 
 .gw-popup__title {
   font-weight: 700;
   font-size: 12px;
-  color: #0f172a;
+  color: #0E3A60;
   margin-bottom: 4px;
 }
 
@@ -102,17 +224,16 @@
   justify-content: space-between;
   gap: 12px;
   font-size: 10px;
-  color: #64748b;
+  color: #54687A;
   padding: 1px 0;
 }
 
 .gw-popup__row strong {
-  color: #0f172a;
+  color: #1C2A36;
   font-family: "JetBrains Mono", ui-monospace, monospace;
   font-weight: 600;
 }
 
 .leaflet-container {
-  font-family: "Inter", ui-sans-serif, system-ui, sans-serif;
+  font-family: "Noto Sans", ui-sans-serif, system-ui, sans-serif;
 }
-

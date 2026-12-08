@@ -127,7 +127,7 @@ export default function TimeseriesChart({
                 y={plotBottom - barHeight}
                 width={barWidth}
                 height={barHeight}
-                fill="#38bdf8"
+                fill="#5A8FC2"
                 opacity={0.18}
                 rx={1}
               >
@@ -143,7 +143,7 @@ export default function TimeseriesChart({
               y1={tick.y}
               x2={VIEW_WIDTH - margin.right}
               y2={tick.y}
-              stroke="#e2e8f0"
+              stroke="#DBE3EA"
               strokeWidth={1}
               strokeDasharray={index === 0 || index === yTicks.length - 1 ? undefined : '3 4'}
             />
@@ -164,7 +164,7 @@ export default function TimeseriesChart({
           y1={margin.top}
           x2={margin.left}
           y2={plotBottom}
-          stroke="#cbd5e1"
+          stroke="#C2CFDA"
           strokeWidth={1}
         />
         <line
@@ -172,7 +172,7 @@ export default function TimeseriesChart({
           y1={plotBottom}
           x2={VIEW_WIDTH - margin.right}
           y2={plotBottom}
-          stroke="#cbd5e1"
+          stroke="#C2CFDA"
           strokeWidth={1}
         />
 
@@ -195,7 +195,7 @@ export default function TimeseriesChart({
               y1={plotBottom}
               x2={xForTime(time)}
               y2={plotBottom + 4}
-              stroke="#94a3b8"
+              stroke="#8EA0B2"
               strokeWidth={1}
             />
             <text

@@ -2,7 +2,7 @@ import type { ScenarioDefinition, ScenarioResult, ScenarioSet } from '../types';
 
 const STORAGE_KEY = 'gw-scenario-set-v1';
 
-export const SCENARIO_COLORS = ['#0f172a', '#0284c7', '#4f46e5', '#059669', '#d97706', '#e11d48', '#7c3aed'];
+export const SCENARIO_COLORS = ['#1C2A36', '#1A5FA8', '#0E3A60', '#059669', '#d97706', '#e11d48', '#7c3aed'];
 
 export interface ScenarioBase {
   specificYield: number;

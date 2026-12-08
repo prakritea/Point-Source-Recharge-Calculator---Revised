@@ -60,12 +60,12 @@ export default function ReferencePanel({
   const hardRockGroup = filteredFormations.filter((f) => f.category === 'HARD ROCK AREAS');
 
   return (
-    <div className="space-y-6 lg:sticky lg:top-6" id="reference-panel-root">
+    <div className="space-y-6 lg:sticky lg:top-20" id="reference-panel-root">
       {/* SECTION 1: Current Parameter Values */}
-      <div className="bg-slate-900 text-slate-100 rounded-2xl p-5 shadow-lg border border-slate-800">
-        <h3 className="text-sm font-bold text-sky-400 uppercase tracking-widest mb-4 flex items-center gap-2">
+      <div className="bg-brand-navy text-white rounded-2xl p-5 border border-brand-navy">
+        <h3 className="text-sm font-bold text-sky-200 uppercase tracking-widest mb-4 flex items-center gap-2">
           <span>Live Parameters Summary</span>
-          <span className="text-[10px] bg-sky-500/20 text-sky-300 px-2 py-0.5 rounded-full font-mono font-medium animate-pulse">
+          <span className="text-[10px] text-sky-300/80 font-mono font-medium">
             Live
           </span>
         </h3>

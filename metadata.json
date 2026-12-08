@@ -1,6 +1,6 @@
 {
-  "name": "Point Source Recharge Calculator",
-  "description": "Groundwater Recharge Assessment tool for estimating point source groundwater recharge per recharge structure using CGWB parameters and geological formations.",
+  "name": "Waterloo Scale · Point Source Recharge Calculator",
+  "description": "Point Source Recharge Calculator by Waterloo Scale — groundwater recharge assessment tool for estimating point source groundwater recharge per recharge structure using CGWB parameters and geological formations.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }

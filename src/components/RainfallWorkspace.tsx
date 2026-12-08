@@ -162,7 +162,7 @@ export default function RainfallWorkspace({ onNavigateToMonitoring }: RainfallWo
       {
         id: 'monthly-rainfall',
         name: 'Monthly rainfall',
-        color: '#0ea5e9',
+        color: '#3572AC',
         values: analysis.monthly.map((point) => point.mm),
       },
     ],
@@ -174,7 +174,7 @@ export default function RainfallWorkspace({ onNavigateToMonitoring }: RainfallWo
       {
         id: 'annual-rainfall',
         name: 'Annual rainfall used',
-        color: '#0284c7',
+        color: '#1A5FA8',
         values: analysis.annual.map((row) => row.usedMm),
       },
     ],
@@ -186,13 +186,13 @@ export default function RainfallWorkspace({ onNavigateToMonitoring }: RainfallWo
       {
         id: 'pre-monsoon',
         name: 'Pre-monsoon (Jan–May)',
-        color: '#f59e0b',
+        color: '#C8651C',
         values: analysis.seasonal.map((row) => row.preMm),
       },
       {
         id: 'monsoon',
         name: 'Monsoon (Jun–Sep)',
-        color: '#0284c7',
+        color: '#1A5FA8',
         values: analysis.seasonal.map((row) => row.monsoonMm),
       },
       {
@@ -210,7 +210,7 @@ export default function RainfallWorkspace({ onNavigateToMonitoring }: RainfallWo
       {
         id: 'climatology',
         name: 'Average monthly rainfall',
-        color: '#4f46e5',
+        color: '#0E3A60',
         values: analysis.climatology.map((row) => row.avgMm),
       },
     ],

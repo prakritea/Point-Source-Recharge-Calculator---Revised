@@ -5,12 +5,10 @@
 
 import React, { useState, useMemo } from 'react';
 import {
-  Droplet,
   RotateCcw,
   BookOpen,
   Info,
   X,
-  TrendingUp,
   FileText,
   Percent,
   Compass,
@@ -181,35 +179,54 @@ export default function App() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50/50 text-slate-800 flex flex-col font-sans selection:bg-sky-100 selection:text-sky-900">
+    <div className="min-h-screen bg-slate-50 text-slate-800 flex flex-col font-sans antialiased">
+      {/* TOP CONTACT BAR */}
+      <div className="bg-brand-navy text-sky-100">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-wrap items-center gap-x-5 gap-y-1 py-2 text-[11.5px] font-medium">
+          <span>New Delhi, India</span>
+          <span className="hidden sm:inline text-white/25">|</span>
+          <span className="hidden sm:inline text-sky-200/80">Water Resources Consultancy</span>
+          <a
+            href="mailto:contact@waterlooscale.in"
+            className="ml-auto hover:text-white transition-colors"
+          >
+            contact@waterlooscale.in
+          </a>
+        </div>
+      </div>
+
       {/* HEADER / NAVIGATION BAR */}
-      <header className="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-slate-200/80 shadow-2xs">
+      <header className="sticky top-0 z-30 bg-white border-b border-slate-200">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex items-center justify-between h-16">
-            {/* Logo/Title */}
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-sky-600 to-teal-500 flex items-center justify-center text-white shadow-xs">
-                <Droplet size={20} className="animate-pulse" />
-              </div>
-              <div>
-                <div className="flex items-center gap-2">
-                  <span className="font-display font-bold text-slate-900 tracking-tight text-base sm:text-lg">
-                    Water Resources Toolkit
+          <div className="flex items-center justify-between h-16 gap-3">
+            {/* Brand */}
+            <a href="/" className="flex items-center gap-3 shrink-0" aria-label="Waterloo Scale home">
+              <span className="w-9 h-9 overflow-hidden border border-slate-200 bg-white shrink-0">
+                <img
+                  src="/waterloo-scale-logo.png"
+                  alt="Waterloo Scale logo"
+                  className="w-full h-full object-cover"
+                />
+              </span>
+              <div className="leading-tight">
+                <div className="flex items-baseline gap-2">
+                  <span className="font-display font-bold text-brand-navy tracking-tight text-[15px] sm:text-base">
+                    Waterloo Scale
                   </span>
-                  <span className="hidden sm:inline text-xs bg-slate-100 text-slate-500 px-2 py-0.5 rounded-full font-mono">
-                    v1.3.0
-                  </span>
+                  <span className="hidden sm:inline text-[10px] text-slate-400 font-mono">v1.3.0</span>
                 </div>
-                <p className="text-[10px] text-slate-400 font-medium">Point Source Recharge Assessment</p>
+                <span className="block text-[11px] text-slate-500 font-medium">
+                  Water Resources Consultancy
+                </span>
               </div>
-            </div>
+            </a>
 
             {/* Quick Actions */}
-            <div className="flex items-center gap-2 sm:gap-4">
+            <div className="flex items-center gap-1 sm:gap-2">
               <button
                 type="button"
                 onClick={() => setIsAboutModalOpen(true)}
-                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium text-slate-600 hover:text-sky-600 hover:bg-sky-50/50 transition-all cursor-pointer"
+                className="flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium text-slate-500 hover:text-brand-navy transition-colors cursor-pointer"
               >
                 <BookOpen size={14} />
                 <span className="hidden sm:inline">About Calculation</span>
@@ -218,16 +235,18 @@ export default function App() {
               <button
                 type="button"
                 onClick={scrollToDatabase}
-                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium text-slate-600 hover:text-sky-600 hover:bg-sky-50/50 transition-all cursor-pointer"
+                className="flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium text-slate-500 hover:text-brand-navy transition-colors cursor-pointer"
               >
                 <Compass size={14} />
                 <span className="hidden sm:inline">CGWB Reference</span>
               </button>
 
+              <span className="hidden sm:block w-px h-5 bg-slate-200 mx-1" />
+
               <button
                 type="button"
                 onClick={handleReset}
-                className="flex items-center gap-1.5 px-3 py-1.5 bg-slate-100 hover:bg-slate-200/80 text-slate-700 rounded-lg text-xs font-semibold transition-all shadow-2xs cursor-pointer"
+                className="flex items-center gap-1.5 px-3 py-1.5 border border-slate-300 text-slate-700 hover:border-brand-navy hover:text-brand-navy text-xs font-semibold transition-colors cursor-pointer"
                 title="Reset calculator to default example state"
               >
                 <RotateCcw size={13} />
@@ -240,61 +259,57 @@ export default function App() {
 
       {/* HERO HERO TITLE */}
       <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
-        <div className="text-center md:text-left space-y-2 max-w-3xl">
-          <div className="inline-flex items-center gap-1.5 bg-sky-50 text-sky-700 px-3 py-1 rounded-full text-xs font-medium">
-            <TrendingUp size={12} />
-            <span>CGWB Ground Water Assessment Guidelines</span>
-          </div>
-          <h1 className="font-display font-bold text-slate-900 tracking-tight text-2xl sm:text-3xl md:text-4xl">
+        <div className="max-w-3xl space-y-3">
+          <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-brand-blue">
+            By Waterloo Scale · Groundwater Assessment
+          </p>
+          <h1 className="font-display font-bold text-brand-navy tracking-tight text-3xl sm:text-4xl">
             Point Source Recharge Calculator
           </h1>
-          <p className="text-sm text-slate-500 leading-relaxed font-sans">
-            Estimate groundwater recharge per recharge structure using groundwater level rise, specific yield, and area of influence. Aggregate shafts, check dams, percolation tanks, and pits in the project view, upload well readings to analyse hydrographs, seasonal rises, rainfall correlation, and recharge before and after construction, or use the Model Lab to compare scenarios, visualise aquifers and run a transient groundwater flow model.
+          <p className="text-sm text-slate-600 leading-relaxed max-w-2xl">
+            Estimate groundwater recharge per structure from groundwater level rise, specific yield, and area of influence — then map the influence zone, aggregate structures, analyse monitoring data, or model scenarios.
           </p>
         </div>
 
         {/* DEFAULT VALUES WARNING / NOTICE */}
         {showNotice && (
-          <div className="bg-amber-50/80 border border-amber-200 rounded-2xl p-4 flex items-start gap-3 text-amber-900 relative shadow-2xs">
-            <Info size={18} className="text-amber-600 shrink-0 mt-0.5" />
-            <div className="text-xs space-y-1 pr-6 font-sans">
-              <span className="font-bold">Default Example Loaded:</span>
-              <p className="text-amber-800 leading-relaxed">
-                The application starts with standard sample parameters (Specific Yield <code className="font-mono bg-amber-100/80 px-1 rounded">0.0032</code>, GWL Rise <code className="font-mono bg-amber-100/80 px-1 rounded">5m</code>, Apportionment <code className="font-mono bg-amber-100/80 px-1 rounded">78%</code>, Area of Influence <code className="font-mono bg-amber-100/80 px-1 rounded">282,600 m²</code>). Replace these with site-specific regional data before utilizing the calculated outputs.
-              </p>
-            </div>
+          <div className="border-l-2 border-amber-500 bg-amber-50 px-3 py-2 flex items-center gap-2 text-amber-900 relative">
+            <Info size={14} className="text-amber-600 shrink-0" />
+            <p className="text-[11px] leading-snug pr-5">
+              <span className="font-bold">Sample parameters loaded</span> (Sy 0.0032 · Rise 5 m · Apportionment 78% · Area 282,600 m²). Replace with site-specific data before relying on results.
+            </p>
             <button
               type="button"
               onClick={() => setShowNotice(false)}
-              className="absolute right-3 top-3 text-amber-500 hover:text-amber-700 focus:outline-none cursor-pointer"
+              className="absolute right-2 top-1/2 -translate-y-1/2 text-amber-500 hover:text-amber-700 focus:outline-none cursor-pointer"
               aria-label="Dismiss notice"
             >
-              <X size={16} />
+              <X size={14} />
             </button>
           </div>
         )}
 
         {/* WORKSPACE VIEW SWITCHER */}
-        <div className="inline-flex flex-wrap items-center gap-1 bg-white border border-slate-200 rounded-xl p-1 shadow-2xs">
+        <div className="flex flex-wrap items-center gap-1 border-b border-slate-200">
           <button
             type="button"
             onClick={() => setActiveView('calculator')}
-            className={`flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
+            className={`relative -mb-px flex items-center gap-1.5 px-3 py-2.5 border-b-2 text-xs font-semibold transition-colors cursor-pointer ${
               activeView === 'calculator'
-                ? 'bg-slate-900 text-white shadow-xs'
-                : 'text-slate-600 hover:bg-slate-50'
+                ? 'border-brand-blue text-brand-blue'
+                : 'border-transparent text-slate-500 hover:text-brand-navy'
             }`}
           >
             <Calculator size={14} />
-            Manual Calculator
+            Recharge Calculator
           </button>
           <button
             type="button"
             onClick={() => setActiveView('map')}
-            className={`flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
+            className={`relative -mb-px flex items-center gap-1.5 px-3 py-2.5 border-b-2 text-xs font-semibold transition-colors cursor-pointer ${
               activeView === 'map'
-                ? 'bg-sky-600 text-white shadow-xs'
-                : 'text-slate-600 hover:bg-sky-50'
+                ? 'border-brand-blue text-brand-blue'
+                : 'border-transparent text-slate-500 hover:text-brand-navy'
             }`}
           >
             <MapIcon size={14} />
@@ -303,10 +318,10 @@ export default function App() {
           <button
             type="button"
             onClick={() => setActiveView('project')}
-            className={`flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
+            className={`relative -mb-px flex items-center gap-1.5 px-3 py-2.5 border-b-2 text-xs font-semibold transition-colors cursor-pointer ${
               activeView === 'project'
-                ? 'bg-indigo-600 text-white shadow-xs'
-                : 'text-slate-600 hover:bg-indigo-50'
+                ? 'border-brand-blue text-brand-blue'
+                : 'border-transparent text-slate-500 hover:text-brand-navy'
             }`}
           >
             <Boxes size={14} />
@@ -315,10 +330,10 @@ export default function App() {
           <button
             type="button"
             onClick={() => setActiveView('monitoring')}
-            className={`flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
+            className={`relative -mb-px flex items-center gap-1.5 px-3 py-2.5 border-b-2 text-xs font-semibold transition-colors cursor-pointer ${
               activeView === 'monitoring'
-                ? 'bg-teal-600 text-white shadow-xs'
-                : 'text-slate-600 hover:bg-teal-50'
+                ? 'border-brand-blue text-brand-blue'
+                : 'border-transparent text-slate-500 hover:text-brand-navy'
             }`}
           >
             <Activity size={14} />
@@ -327,10 +342,10 @@ export default function App() {
           <button
             type="button"
             onClick={() => setActiveView('rainfall')}
-            className={`flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
+            className={`relative -mb-px flex items-center gap-1.5 px-3 py-2.5 border-b-2 text-xs font-semibold transition-colors cursor-pointer ${
               activeView === 'rainfall'
-                ? 'bg-cyan-600 text-white shadow-xs'
-                : 'text-slate-600 hover:bg-cyan-50'
+                ? 'border-brand-blue text-brand-blue'
+                : 'border-transparent text-slate-500 hover:text-brand-navy'
             }`}
           >
             <CloudRain size={14} />
@@ -339,10 +354,10 @@ export default function App() {
           <button
             type="button"
             onClick={() => setActiveView('lab')}
-            className={`flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
+            className={`relative -mb-px flex items-center gap-1.5 px-3 py-2.5 border-b-2 text-xs font-semibold transition-colors cursor-pointer ${
               activeView === 'lab'
-                ? 'bg-violet-600 text-white shadow-xs'
-                : 'text-slate-600 hover:bg-violet-50'
+                ? 'border-brand-blue text-brand-blue'
+                : 'border-transparent text-slate-500 hover:text-brand-navy'
             }`}
           >
             <FlaskConical size={14} />
@@ -383,18 +398,80 @@ export default function App() {
           />
         ) : (
         /* TWO COLUMN RESPONSIVE WORKSPACE */
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-          
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">
+
+          {/* PRIMARY OUTPUT — leads the view so it stays visible while editing */}
+          <section
+            className="lg:col-span-12 bg-brand-navy text-white border border-brand-navy"
+            aria-label="Primary result: point source recharge per structure"
+          >
+            <div className="flex flex-col gap-4 px-5 py-4 sm:px-6 md:flex-row md:items-center md:justify-between">
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="text-[10px] font-bold uppercase tracking-[0.16em] text-sky-200/70">
+                    Point Source Recharge per Structure
+                  </span>
+                  {isValid ? (
+                    <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-emerald-300">
+                      <CheckCircle size={11} /> CGWB calculated
+                    </span>
+                  ) : (
+                    <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-amber-300">
+                      <AlertTriangle size={11} /> Complete inputs
+                    </span>
+                  )}
+                </div>
+                <div className="mt-1 flex items-baseline gap-2">
+                  <span className="font-mono text-3xl sm:text-4xl font-bold tracking-tight text-white">
+                    {isValid ? formatNumber(pointSourceRecharge || 0, 3) : '—'}
+                  </span>
+                  <span className="font-mono text-base text-sky-200/70">m³</span>
+                  <span className="text-[11px] text-sky-200/50">per structure / year</span>
+                </div>
+                {isValid && (
+                  <div className="mt-1 font-mono text-[11px] text-sky-100/70">
+                    = Sy {specificYield !== null ? formatNumber(specificYield, 5) : '0'} × Hr{' '}
+                    {formatNumber(apportionedRise, 3)} m × A {formatNumber(areaInfluence || 0, 0)} m²
+                  </div>
+                )}
+              </div>
+
+              <div className="flex flex-wrap items-center gap-x-6 gap-y-2 md:border-l md:border-white/15 md:pl-6">
+                <div>
+                  <div className="text-[10px] font-semibold uppercase tracking-[0.12em] text-sky-200/60">
+                    Litres
+                  </div>
+                  <div className="font-mono text-sm font-semibold text-white">
+                    {isValid ? formatNumber(pointSourceRechargeLitres || 0, 0) : '—'} L
+                  </div>
+                </div>
+                <div>
+                  <div className="text-[10px] font-semibold uppercase tracking-[0.12em] text-sky-200/60">
+                    Million litres
+                  </div>
+                  <div className="font-mono text-sm font-semibold text-white">
+                    {isValid ? formatNumber(millionLitres || 0, 3) : '—'} ML
+                  </div>
+                </div>
+              </div>
+            </div>
+          </section>
+
           {/* LEFT PANEL - CALCULATOR & INPUTS (65% on Desktop) */}
           <div className="lg:col-span-8 space-y-6">
             
-            <div className="bg-white border border-slate-200 rounded-2xl shadow-xs p-6 space-y-6">
-              <div className="flex items-center justify-between border-b border-slate-100 pb-4">
-                <h2 className="font-display font-bold text-slate-800 text-lg flex items-center gap-2">
-                  <span className="w-2.5 h-2.5 rounded-full bg-sky-500" />
+            <div className="bg-white border border-slate-200 p-6 space-y-6">
+              <div className="flex items-end justify-between border-b-2 border-brand-blue pb-3">
+                <h2 className="font-display font-bold text-brand-navy text-lg">
                   Structure Estimation Parameters
                 </h2>
-                <span className="text-[10px] text-slate-400 font-mono font-medium">Q = Sy × Hr × A</span>
+                <span className="text-[11px] text-slate-400 font-mono">Q = Sy × Hr × A</span>
+              </div>
+
+              {/* GROUP 01: AQUIFER & SPECIFIC YIELD */}
+              <div className="flex items-center gap-2">
+                <span className="flex h-5 w-5 items-center justify-center bg-brand-navy font-mono text-[10px] font-bold text-white">01</span>
+                <span className="text-[11px] font-bold uppercase tracking-[0.14em] text-slate-500">Aquifer &amp; specific yield</span>
               </div>
 
               {/* INPUT 1: GEOLOGICAL FORMATION DROPDOWN */}
@@ -444,8 +521,8 @@ export default function App() {
                       <label htmlFor="custom-yield-input" className="text-xs text-slate-500">
                         Custom Specific Yield (Decimal value)
                       </label>
-                      <span className="text-[10px] bg-amber-50 text-amber-700 px-2 py-0.5 rounded font-bold uppercase tracking-wider">
-                        Custom Mode Active
+                      <span className="text-[10px] text-amber-700 border border-amber-300 px-1.5 py-0.5 font-semibold uppercase tracking-wide">
+                        Custom mode
                       </span>
                     </div>
                     <div className="relative rounded-xl shadow-2xs">
@@ -491,6 +568,12 @@ export default function App() {
                     </div>
                   </div>
                 )}
+              </div>
+
+              {/* GROUP 02: WATER-LEVEL RISE */}
+              <div className="flex items-center gap-2 border-t border-slate-100 pt-5">
+                <span className="flex h-5 w-5 items-center justify-center bg-brand-navy font-mono text-[10px] font-bold text-white">02</span>
+                <span className="text-[11px] font-bold uppercase tracking-[0.14em] text-slate-500">Water-level rise</span>
               </div>
 
               {/* INPUT 3: NET ANNUAL RISE IN GWL */}
@@ -579,8 +662,8 @@ export default function App() {
                     <span>Rise in GWL Apportioned to Recharge Structures (Hr)</span>
                     <Tooltip content={TOOLTIPS.apportionedRise} id="tooltip-hr" />
                   </div>
-                  <span className="text-[10px] bg-sky-100/80 text-sky-800 px-2 py-0.5 rounded-full font-bold">
-                    Derived Input
+                  <span className="text-[10px] text-sky-700 font-semibold uppercase tracking-wide">
+                    Derived
                   </span>
                 </div>
                 <div className="flex items-baseline gap-2">
@@ -592,6 +675,12 @@ export default function App() {
                 <p className="text-[10px] text-sky-700/80 font-sans">
                   Formula: Net Annual Rise in GWL ({formatNumber(netRiseGwl || 0, 2)}m) × Apportionment ({apportionment}%) / 100
                 </p>
+              </div>
+
+              {/* GROUP 03: AREA OF INFLUENCE */}
+              <div className="flex items-center gap-2 border-t border-slate-100 pt-5">
+                <span className="flex h-5 w-5 items-center justify-center bg-brand-navy font-mono text-[10px] font-bold text-white">03</span>
+                <span className="text-[11px] font-bold uppercase tracking-[0.14em] text-slate-500">Area of influence</span>
               </div>
 
               {/* INPUT 5: AREA OF INFLUENCE */}
@@ -639,112 +728,6 @@ export default function App() {
 
             </div>
 
-            {/* MAIN RESULTS DISPLAY DISPLAY */}
-            <div className="bg-gradient-to-br from-slate-900 via-slate-950 to-sky-950 text-white rounded-2xl p-6 shadow-xl relative overflow-hidden border border-slate-800">
-              {/* Droplet Background Glow */}
-              <div className="absolute right-0 bottom-0 translate-x-12 translate-y-12 opacity-[0.03] text-sky-400 pointer-events-none">
-                <Droplet size={300} />
-              </div>
-
-              <div className="relative space-y-4">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-white/10 pb-4">
-                  <div>
-                    <span className="text-[10px] font-bold text-sky-400 uppercase tracking-widest font-sans">
-                      Primary Assessment Output
-                    </span>
-                    <h3 className="font-display font-bold text-white text-base">
-                      Point Source Recharge per Structure
-                    </h3>
-                  </div>
-                  <span className="text-xs font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 px-3 py-1 rounded-full flex items-center gap-1.5 font-sans">
-                    <CheckCircle size={13} />
-                    <span>CGWB Calculated</span>
-                  </span>
-                </div>
-
-                {!isValid ? (
-                  <div className="py-6 text-center text-slate-400 space-y-2">
-                    <AlertTriangle size={32} className="mx-auto text-amber-500 animate-bounce" />
-                    <p className="text-sm font-medium font-sans text-amber-200">
-                      Complete the required parameters to calculate recharge.
-                    </p>
-                    <p className="text-xs text-slate-400 font-sans max-w-md mx-auto">
-                      Please correct the validation messages in red fields above to see live hydrological estimation outputs.
-                    </p>
-                  </div>
-                ) : (
-                  <div className="space-y-6">
-                    {/* Big Result Display */}
-                    <div className="flex flex-col md:flex-row md:items-baseline justify-between gap-4">
-                      <div className="space-y-1">
-                        <span className="text-xs text-slate-400 font-sans">Recharge Volume (Q)</span>
-                        <div className="flex items-baseline gap-2">
-                          <span className="text-3xl sm:text-4xl md:text-5xl font-extrabold font-mono text-emerald-400 tracking-tight">
-                            {formatNumber(pointSourceRecharge || 0, 3)}
-                          </span>
-                          <span className="text-lg text-slate-300 font-bold font-mono">m³</span>
-                        </div>
-                      </div>
-
-                      <div className="text-left md:text-right space-y-1 bg-white/5 p-3 rounded-xl border border-white/10 shrink-0">
-                        <span className="text-[10px] text-slate-400 uppercase tracking-wider font-bold">
-                          Equivalent Water Volume
-                        </span>
-                        <div className="font-mono text-sky-300 font-bold text-lg sm:text-xl">
-                          ≈ {formatNumber(pointSourceRechargeLitres || 0, 0)} Litres
-                        </div>
-                        <div className="text-slate-400 text-xs font-medium font-sans">
-                          ≈ {formatNumber(millionLitres || 0, 3)} Million Litres (ML)
-                        </div>
-                      </div>
-                    </div>
-
-                    {/* LIVE MATHEMATICAL FORMULA STRING */}
-                    <div className="bg-white/5 rounded-xl p-4 border border-white/10 space-y-2 font-mono text-xs">
-                      <div className="text-slate-400 text-[10px] uppercase tracking-wider font-bold">
-                        Mathematical Formula Breakdown:
-                      </div>
-                      <div className="flex flex-wrap items-center gap-1.5 text-slate-200 font-medium">
-                        <span className="text-sky-400 font-bold">Q</span>
-                        <span>=</span>
-                        <span className="text-sky-300">Sy</span>
-                        <span>×</span>
-                        <span className="text-sky-300">Hr</span>
-                        <span>×</span>
-                        <span className="text-sky-300">A</span>
-                      </div>
-                      <div className="text-slate-300 flex flex-wrap items-center gap-1 text-[11px] sm:text-xs">
-                        <span>{formatNumber(pointSourceRecharge || 0, 3)} m³</span>
-                        <span>=</span>
-                        <span className="text-amber-300" title="Specific Yield (Sy)">
-                          {specificYield !== null ? formatNumber(specificYield, 5) : '0'}
-                        </span>
-                        <span>×</span>
-                        <span className="text-sky-300" title="Apportioned Rise (Hr)">
-                          {formatNumber(apportionedRise, 3)} m
-                        </span>
-                        <span>×</span>
-                        <span className="text-teal-300" title="Area of Influence (A)">
-                          {formatNumber(areaInfluence || 0, 0)} m²
-                        </span>
-                      </div>
-                    </div>
-                  </div>
-                )}
-              </div>
-            </div>
-
-            {/* COLLAPSIBLE DETAILED STEPS */}
-            <CalculationDetails
-              specificYield={specificYield}
-              netRiseGwl={netRiseGwl || 0}
-              apportionment={apportionment}
-              apportionedRise={apportionedRise}
-              areaInfluence={areaInfluence || 0}
-              pointSourceRecharge={pointSourceRecharge}
-              isValid={isValid}
-            />
-
           </div>
 
           {/* RIGHT PANEL - REFERENCE PANEL & DATABASE (35% on Desktop) */}
@@ -763,43 +746,114 @@ export default function App() {
             />
           </div>
 
+          {/* FULL-WIDTH STEP-BY-STEP WORKING */}
+          <div className="lg:col-span-12">
+            <CalculationDetails
+              specificYield={specificYield}
+              netRiseGwl={netRiseGwl || 0}
+              apportionment={apportionment}
+              apportionedRise={apportionedRise}
+              areaInfluence={areaInfluence || 0}
+              pointSourceRecharge={pointSourceRecharge}
+              isValid={isValid}
+            />
+          </div>
+
         </div>
         )}
       </main>
 
       {/* FOOTER */}
-      <footer className="bg-slate-900 text-slate-400 border-t border-slate-800 py-12 mt-16 text-xs">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
-          <div className="flex flex-col md:flex-row items-center justify-between gap-6 border-b border-slate-800 pb-8">
-            <div className="flex items-center gap-2">
-              <Droplet size={18} className="text-sky-500" />
-              <span className="font-display font-semibold text-white text-sm">
-                Central Ground Water Board (CGWB) Methodology
-              </span>
+      <footer className="bg-brand-navy text-sky-100/80 border-t border-white/10 py-10 mt-16 text-xs">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-8 pb-8 border-b border-white/10">
+            {/* Brand / org */}
+            <div className="space-y-3">
+              <div className="flex items-center gap-2.5">
+                <span className="w-9 h-9 overflow-hidden ring-1 ring-white/20 shrink-0">
+                  <img
+                    src="/waterloo-scale-logo.png"
+                    alt="Waterloo Scale logo"
+                    className="w-full h-full object-cover"
+                  />
+                </span>
+                <div className="leading-tight">
+                  <div className="font-display font-bold text-white text-sm">Waterloo Scale</div>
+                  <div className="text-[10px] uppercase tracking-[0.14em] text-sky-200/70 font-semibold">
+                    Water Resources Consultancy
+                  </div>
+                </div>
+              </div>
+              <p className="text-sky-100/70 leading-relaxed max-w-xs">
+                Water resources planning, engineering and remediation. Point Source Recharge
+                Calculator is a Waterloo Scale product.
+              </p>
             </div>
-            <div className="flex items-center gap-6 font-sans">
-              <span className="hover:text-white transition-colors cursor-pointer" onClick={() => setIsAboutModalOpen(true)}>
-                Methodology Guide
-              </span>
+
+            {/* Explore */}
+            <div>
+              <h4 className="text-white font-semibold text-sm mb-3">Explore</h4>
+              <div className="space-y-2 font-sans">
+                <button
+                  type="button"
+                  onClick={() => setIsAboutModalOpen(true)}
+                  className="block text-left hover:text-white transition-colors cursor-pointer"
+                >
+                  Methodology Guide
+                </button>
+                <button
+                  type="button"
+                  onClick={scrollToDatabase}
+                  className="block text-left hover:text-white transition-colors cursor-pointer"
+                >
+                  CGWB Reference
+                </button>
+                <a
+                  href="#formation-dropdown-container"
+                  className="block hover:text-white transition-colors"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    document
+                      .getElementById('formation-dropdown-container')
+                      ?.scrollIntoView({ behavior: 'smooth' });
+                  }}
+                >
+                  Top of Calculator
+                </a>
+              </div>
+            </div>
+
+            {/* Contact */}
+            <div className="space-y-2">
+              <h4 className="text-white font-semibold text-sm mb-3">Contact</h4>
               <a
-                href="#formation-dropdown-container"
-                className="hover:text-white transition-colors"
-                onClick={(e) => {
-                  e.preventDefault();
-                  document.getElementById('formation-dropdown-container')?.scrollIntoView({ behavior: 'smooth' });
-                }}
+                href="mailto:contact@waterlooscale.in"
+                className="block hover:text-white transition-colors"
               >
-                Top of Calculator
+                contact@waterlooscale.in
               </a>
+              <a
+                href="https://www.linkedin.com/company/waterlooscale/"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="block hover:text-white transition-colors"
+              >
+                LinkedIn
+              </a>
+              <span className="block text-sky-100/70">New Delhi, India</span>
+              <span className="block text-sky-100/60 pt-1">
+                D-66-A, Munirka, New Delhi, 110067
+              </span>
+              <span className="block font-mono text-[10px] text-sky-200/50">
+                GST No. 07BQIPG0821J1Z1
+              </span>
             </div>
           </div>
 
-          <div className="flex flex-col sm:flex-row items-center justify-between gap-4 text-[11px] text-slate-500 font-sans">
+          <div className="flex flex-col sm:flex-row items-center justify-between gap-3 text-[11px] text-sky-200/60 font-sans">
+            <p>© 2026 Waterloo Scale. All rights reserved.</p>
             <p>
-              © 2026 Water Resources Toolkit. All calculations follow recommended Indian CGWB specific yield parameters.
-            </p>
-            <p>
-              Designed for educational & professional assessment use.
+              Point Source Recharge Calculator — a Waterloo Scale product. CGWB methodology.
             </p>
           </div>
         </div>
@@ -808,9 +862,9 @@ export default function App() {
       {/* METHODOLOGY & ABOUT CALCULATION MODAL */}
       {isAboutModalOpen && (
         <div className="fixed inset-0 z-50 overflow-y-auto bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl max-w-2xl w-full overflow-hidden shadow-2xl border border-slate-100 animate-in fade-in zoom-in-95 duration-200">
+          <div className="bg-white rounded-3xl max-w-2xl w-full overflow-hidden shadow-xl border border-slate-200 animate-in fade-in zoom-in-95 duration-200">
             {/* Modal Header */}
-            <div className="bg-slate-900 text-white px-6 py-5 flex items-center justify-between">
+            <div className="bg-brand-navy text-white px-6 py-5 flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <FileText size={18} className="text-sky-400" />
                 <h3 className="font-display font-bold text-base">Point Source Recharge Methodology Guide</h3>

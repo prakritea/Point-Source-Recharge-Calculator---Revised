@@ -130,7 +130,7 @@ export const STRUCTURE_CATEGORIES: StructureCategory[] = [
     id: 'recharge_shaft',
     name: 'Recharge Shaft',
     shortName: 'Shaft',
-    color: '#0284c7',
+    color: '#1A5FA8',
     description: 'Deep vertical shafts used to inject water into permeable strata.',
   },
   {
@@ -144,7 +144,7 @@ export const STRUCTURE_CATEGORIES: StructureCategory[] = [
     id: 'percolation_tank',
     name: 'Percolation Tank',
     shortName: 'Perc tank',
-    color: '#4f46e5',
+    color: '#0E3A60',
     description: 'Surface storage tanks that allow gradual seepage into the aquifer.',
   },
   {
@@ -179,7 +179,7 @@ export const STRUCTURE_CATEGORIES: StructureCategory[] = [
     id: 'other',
     name: 'Other Structure',
     shortName: 'Other',
-    color: '#64748b',
+    color: '#6B7E90',
     description: 'Any other site-specific recharge structure.',
   },
 ];

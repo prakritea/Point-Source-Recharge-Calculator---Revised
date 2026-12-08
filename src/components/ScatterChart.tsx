@@ -96,7 +96,7 @@ export default function ScatterChart({
               y1={yFor(value)}
               x2={VIEW_WIDTH - margin.right}
               y2={yFor(value)}
-              stroke="#e2e8f0"
+              stroke="#DBE3EA"
               strokeWidth={1}
               strokeDasharray={index === 0 || index === yTicks.length - 1 ? undefined : '3 4'}
             />
@@ -119,7 +119,7 @@ export default function ScatterChart({
               y1={plotBottom}
               x2={xFor(value)}
               y2={plotBottom + 4}
-              stroke="#94a3b8"
+              stroke="#8EA0B2"
               strokeWidth={1}
             />
             <text
@@ -139,7 +139,7 @@ export default function ScatterChart({
           y1={yFor(0)}
           x2={VIEW_WIDTH - margin.right}
           y2={yFor(0)}
-          stroke="#cbd5e1"
+          stroke="#C2CFDA"
           strokeWidth={1}
         />
         <line
@@ -147,7 +147,7 @@ export default function ScatterChart({
           y1={margin.top}
           x2={margin.left}
           y2={plotBottom}
-          stroke="#cbd5e1"
+          stroke="#C2CFDA"
           strokeWidth={1}
         />
         <line
@@ -155,7 +155,7 @@ export default function ScatterChart({
           y1={plotBottom}
           x2={VIEW_WIDTH - margin.right}
           y2={plotBottom}
-          stroke="#cbd5e1"
+          stroke="#C2CFDA"
           strokeWidth={1}
         />
 
@@ -164,7 +164,7 @@ export default function ScatterChart({
           y1={yFor(lineStart.y)}
           x2={xFor(lineEnd.x)}
           y2={yFor(lineEnd.y)}
-          stroke="#94a3b8"
+          stroke="#8EA0B2"
           strokeWidth={1.5}
           strokeDasharray="5 4"
         />

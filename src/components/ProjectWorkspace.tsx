@@ -185,7 +185,7 @@ export default function ProjectWorkspace() {
 
   const categoryStops = useMemo(() => {
     if (summary.totalRecharge <= 0 || summary.categories.length === 0) {
-      return 'conic-gradient(#e2e8f0 0% 100%)';
+      return 'conic-gradient(#DBE3EA 0% 100%)';
     }
     let cursor = 0;
     const stops = summary.categories.map((item) => {
@@ -295,8 +295,8 @@ export default function ProjectWorkspace() {
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3">
-        <div className="bg-gradient-to-br from-slate-900 via-slate-950 to-indigo-950 text-white rounded-2xl p-4 shadow-lg sm:col-span-2 xl:col-span-1">
-          <span className="text-[10px] font-bold uppercase tracking-widest text-indigo-300">
+        <div className="bg-brand-navy text-white rounded-2xl p-4 sm:col-span-2 xl:col-span-1">
+          <span className="text-[10px] font-bold uppercase tracking-widest text-sky-200/70">
             Total project recharge
           </span>
           <div className="flex items-baseline gap-1.5 mt-1">

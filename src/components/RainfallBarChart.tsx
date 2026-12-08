@@ -70,7 +70,7 @@ export default function RainfallBarChart({
               y1={yFor(value)}
               x2={VIEW_WIDTH - margin.right}
               y2={yFor(value)}
-              stroke="#e2e8f0"
+              stroke="#DBE3EA"
               strokeWidth={1}
               strokeDasharray={index === 0 || index === yTicks.length - 1 ? undefined : '3 4'}
             />
@@ -91,7 +91,7 @@ export default function RainfallBarChart({
           y1={margin.top}
           x2={margin.left}
           y2={plotBottom}
-          stroke="#cbd5e1"
+          stroke="#C2CFDA"
           strokeWidth={1}
         />
         <line
@@ -99,7 +99,7 @@ export default function RainfallBarChart({
           y1={plotBottom}
           x2={VIEW_WIDTH - margin.right}
           y2={plotBottom}
-          stroke="#cbd5e1"
+          stroke="#C2CFDA"
           strokeWidth={1}
         />
 

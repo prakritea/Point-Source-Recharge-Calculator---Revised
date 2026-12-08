@@ -216,7 +216,7 @@ export function categoryLabel(id: StructureCategoryId): string {
 }
 
 export function categoryColor(id: StructureCategoryId): string {
-  return STRUCTURE_CATEGORIES.find((category) => category.id === id)?.color ?? '#64748b';
+  return STRUCTURE_CATEGORIES.find((category) => category.id === id)?.color ?? '#6B7E90';
 }
 
 const CATEGORY_KEYWORDS: [StructureCategoryId, string[]][] = [

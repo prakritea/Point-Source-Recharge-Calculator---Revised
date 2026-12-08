@@ -50,17 +50,17 @@ export default function AquiferCrossSection({ model, analysis }: AquiferCrossSec
       >
         <defs>
           <linearGradient id="sky-gradient" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="#f8fafc" />
-            <stop offset="100%" stopColor="#e2e8f0" />
+            <stop offset="0%" stopColor="#F5F8FA" />
+            <stop offset="100%" stopColor="#DBE3EA" />
           </linearGradient>
           <pattern id="saturated-hatch" width="12" height="12" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
-            <line x1="0" y1="0" x2="0" y2="12" stroke="#0284c7" strokeWidth="2" opacity="0.2" />
+            <line x1="0" y1="0" x2="0" y2="12" stroke="#1A5FA8" strokeWidth="2" opacity="0.2" />
           </pattern>
           <marker id="flow-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
             <path d="M 0 0 L 10 5 L 0 10 z" fill="#0f766e" />
           </marker>
           <marker id="recharge-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-            <path d="M 0 0 L 10 5 L 0 10 z" fill="#0284c7" />
+            <path d="M 0 0 L 10 5 L 0 10 z" fill="#1A5FA8" />
           </marker>
           <marker id="pump-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
             <path d="M 0 0 L 10 5 L 0 10 z" fill="#e11d48" />
@@ -106,7 +106,7 @@ export default function AquiferCrossSection({ model, analysis }: AquiferCrossSec
                 y1={mid}
                 x2={margin.left + plotWidth + 12}
                 y2={mid}
-                stroke="#94a3b8"
+                stroke="#8EA0B2"
                 strokeWidth={1}
               />
               <text
@@ -152,7 +152,7 @@ export default function AquiferCrossSection({ model, analysis }: AquiferCrossSec
           y1={waterTableY}
           x2={margin.left + plotWidth}
           y2={waterTableY}
-          stroke="#0284c7"
+          stroke="#1A5FA8"
           strokeWidth={2}
           strokeDasharray="8 4"
         />
@@ -165,7 +165,7 @@ export default function AquiferCrossSection({ model, analysis }: AquiferCrossSec
           y1={groundY}
           x2={margin.left}
           y2={bottomY}
-          stroke="#94a3b8"
+          stroke="#8EA0B2"
           strokeWidth={1}
         />
         <line
@@ -173,7 +173,7 @@ export default function AquiferCrossSection({ model, analysis }: AquiferCrossSec
           y1={bottomY}
           x2={margin.left + plotWidth}
           y2={bottomY}
-          stroke="#94a3b8"
+          stroke="#8EA0B2"
           strokeWidth={1}
         />
 
@@ -184,7 +184,7 @@ export default function AquiferCrossSection({ model, analysis }: AquiferCrossSec
               y1={depthY(depth)}
               x2={margin.left}
               y2={depthY(depth)}
-              stroke="#94a3b8"
+              stroke="#8EA0B2"
               strokeWidth={1}
             />
             <text
@@ -206,10 +206,10 @@ export default function AquiferCrossSection({ model, analysis }: AquiferCrossSec
         </g>
 
         <g>
-          <rect x={rechargeX - 5} y={groundY - 9} width={10} height={15} fill="#0369a1" rx={2} />
-          <line x1={rechargeX} y1={groundY + 6} x2={rechargeX} y2={waterTableY + 8} stroke="#0ea5e9" strokeWidth={3} markerEnd="url(#recharge-arrow)" />
-          <line x1={rechargeX - 16} y1={groundY - 4} x2={rechargeX - 7} y2={groundY + 4} stroke="#0284c7" strokeWidth={2} markerEnd="url(#recharge-arrow)" />
-          <line x1={rechargeX + 16} y1={groundY - 4} x2={rechargeX + 7} y2={groundY + 4} stroke="#0284c7" strokeWidth={2} markerEnd="url(#recharge-arrow)" />
+          <rect x={rechargeX - 5} y={groundY - 9} width={10} height={15} fill="#124A86" rx={2} />
+          <line x1={rechargeX} y1={groundY + 6} x2={rechargeX} y2={waterTableY + 8} stroke="#3572AC" strokeWidth={3} markerEnd="url(#recharge-arrow)" />
+          <line x1={rechargeX - 16} y1={groundY - 4} x2={rechargeX - 7} y2={groundY + 4} stroke="#1A5FA8" strokeWidth={2} markerEnd="url(#recharge-arrow)" />
+          <line x1={rechargeX + 16} y1={groundY - 4} x2={rechargeX + 7} y2={groundY + 4} stroke="#1A5FA8" strokeWidth={2} markerEnd="url(#recharge-arrow)" />
           <text x={rechargeX} y={groundY - 16} textAnchor="middle" className="fill-sky-700 font-sans" fontSize={9.5} fontWeight={700}>
             Recharge structure
           </text>
@@ -220,7 +220,7 @@ export default function AquiferCrossSection({ model, analysis }: AquiferCrossSec
 
         <g>
           <rect x={pumpingX - 4} y={groundY - 10} width={8} height={16} fill="#be123c" rx={2} />
-          <line x1={pumpingX} y1={groundY + 6} x2={pumpingX} y2={pumpingBottom} stroke="#475569" strokeWidth={4} />
+          <line x1={pumpingX} y1={groundY + 6} x2={pumpingX} y2={pumpingBottom} stroke="#3D4E5E" strokeWidth={4} />
           <rect x={pumpingX - 7} y={waterTableY + 12} width={14} height={Math.max(18, pumpingBottom - waterTableY - 14)} fill="#e11d48" opacity={0.35} rx={3} />
           <line x1={pumpingX} y1={pumpingBottom} x2={pumpingX} y2={groundY + 6} stroke="#e11d48" strokeWidth={2} markerEnd="url(#pump-arrow)" opacity={0.85} />
           <path
@@ -263,7 +263,7 @@ export default function AquiferCrossSection({ model, analysis }: AquiferCrossSec
         </text>
 
         <g transform={`translate(${margin.left}, ${VIEW_HEIGHT - 20})`}>
-          <rect x={0} y={-2} width={12} height={12} fill="#0284c7" opacity={0.7} rx={2} />
+          <rect x={0} y={-2} width={12} height={12} fill="#1A5FA8" opacity={0.7} rx={2} />
           <text x={18} y={8} className="fill-slate-500 font-sans" fontSize={8.5}>
             Recharge / saturated zone
           </text>

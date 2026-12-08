@@ -144,9 +144,9 @@ export default function MapCanvas({
       const areaM2 = polygonAreaM2(site.influencePolygon);
       L.geoJSON(feature as GeoJsonObject, {
         style: {
-          color: '#0284c7',
+          color: '#1A5FA8',
           weight: 2.5,
-          fillColor: '#38bdf8',
+          fillColor: '#5A8FC2',
           fillOpacity: 0.22,
           dashArray: undefined,
         },
@@ -191,7 +191,7 @@ export default function MapCanvas({
         if (areaM2) {
           L.circle([site.structureLocation.lat, site.structureLocation.lng], {
             radius: equalAreaCircleRadius(areaM2),
-            color: '#0ea5e9',
+            color: '#3572AC',
             weight: 1,
             opacity: 0.7,
             dashArray: '4 6',
@@ -205,7 +205,7 @@ export default function MapCanvas({
     // Monitoring wells
     site.wells.forEach((well) => {
       const rise = wellRise(well);
-      const color = rise === null ? '#64748b' : rise > 0 ? '#059669' : '#dc2626';
+      const color = rise === null ? '#6B7E90' : rise > 0 ? '#059669' : '#dc2626';
       const isSelected = well.id === selectedWellId;
       const icon = L.divIcon({
         className: 'gw-divicon',
@@ -243,16 +243,16 @@ export default function MapCanvas({
     if (draftPoints.length > 0) {
       const latlngs = draftPoints.map((p) => [p.lat, p.lng] as [number, number]);
       L.polyline(latlngs, {
-        color: '#f59e0b',
+        color: '#C8651C',
         weight: 2.5,
         dashArray: '6 6',
       }).addTo(overlay);
 
       if (draftPoints.length >= 3) {
         L.polygon(latlngs, {
-          color: '#f59e0b',
+          color: '#C8651C',
           weight: 2,
-          fillColor: '#fbbf24',
+          fillColor: '#E29A6E',
           fillOpacity: 0.15,
           interactive: false,
         }).addTo(overlay);
@@ -278,9 +278,9 @@ export default function MapCanvas({
       draftPoints.forEach((point, index) => {
         L.circleMarker([point.lat, point.lng], {
           radius: 5,
-          color: '#b45309',
+          color: '#8C4212',
           weight: 2,
-          fillColor: index === 0 ? '#f59e0b' : '#ffffff',
+          fillColor: index === 0 ? '#C8651C' : '#ffffff',
           fillOpacity: 1,
           interactive: false,
         }).addTo(overlay);

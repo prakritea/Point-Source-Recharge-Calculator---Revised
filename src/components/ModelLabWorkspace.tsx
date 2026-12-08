@@ -37,10 +37,10 @@ export default function ModelLabWorkspace({ base }: ModelLabWorkspaceProps) {
 
   return (
     <div className="space-y-5">
-      <div className="rounded-2xl border border-violet-200 bg-gradient-to-r from-violet-50 via-white to-sky-50 p-5">
+      <div className="border border-slate-200 bg-white p-5 border-l-2 border-l-brand-blue">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div className="space-y-1.5 max-w-2xl">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-violet-100 text-violet-700 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider">
+            <span className="inline-flex items-center gap-1.5 text-brand-blue text-[10px] font-bold uppercase tracking-[0.14em]">
               <Sparkles size={11} />
               Advanced groundwater modelling
             </span>
@@ -50,15 +50,15 @@ export default function ModelLabWorkspace({ base }: ModelLabWorkspaceProps) {
             </p>
           </div>
           <div className="grid grid-cols-3 gap-2 text-center shrink-0">
-            <div className="rounded-xl border border-white bg-white/80 px-3 py-2 shadow-2xs">
+            <div className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2">
               <span className="block font-mono font-bold text-violet-700 text-base">3</span>
               <span className="text-[9px] text-slate-500 uppercase tracking-wider font-semibold">Modules</span>
             </div>
-            <div className="rounded-xl border border-white bg-white/80 px-3 py-2 shadow-2xs">
+            <div className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2">
               <span className="block font-mono font-bold text-sky-700 text-base">2D/3D</span>
               <span className="text-[9px] text-slate-500 uppercase tracking-wider font-semibold">Views</span>
             </div>
-            <div className="rounded-xl border border-white bg-white/80 px-3 py-2 shadow-2xs">
+            <div className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2">
               <span className="block font-mono font-bold text-emerald-700 text-base">FloPy</span>
               <span className="text-[9px] text-slate-500 uppercase tracking-wider font-semibold">Bridge</span>
             </div>

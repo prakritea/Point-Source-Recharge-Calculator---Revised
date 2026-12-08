@@ -89,11 +89,11 @@ export default function HeadMap({
             <stop offset="100%" stopColor={colorFor(max, min, max)} />
           </linearGradient>
           <marker id="north-arrow" viewBox="0 0 10 10" refX="5" refY="9" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
-            <path d="M 0 10 L 5 0 L 10 10 z" fill="#475569" />
+            <path d="M 0 10 L 5 0 L 10 10 z" fill="#3D4E5E" />
           </marker>
         </defs>
 
-        <rect x={0} y={0} width={VIEW_WIDTH} height={VIEW_HEIGHT} fill="#f8fafc" rx={12} />
+        <rect x={0} y={0} width={VIEW_WIDTH} height={VIEW_HEIGHT} fill="#F5F8FA" rx={12} />
         <text x={MARGIN.left} y={21} className="fill-slate-500 font-sans" fontSize={10} fontWeight={700}>
           SIMULATED HEAD FIELD · FINAL TIME STEP
         </text>
@@ -117,7 +117,7 @@ export default function HeadMap({
           })
         )}
 
-        <rect x={MARGIN.left} y={MARGIN.top} width={plotWidth} height={plotHeight} fill="none" stroke="#94a3b8" strokeWidth={1} />
+        <rect x={MARGIN.left} y={MARGIN.top} width={plotWidth} height={plotHeight} fill="none" stroke="#8EA0B2" strokeWidth={1} />
 
         {pumpingWells.map((well) => {
           const col = Math.min(nx - 1, Math.max(0, Math.floor(well.xFraction * nx)));
@@ -136,9 +136,9 @@ export default function HeadMap({
         })}
 
         <g>
-          <circle cx={obsX} cy={obsY} r={9} fill="none" stroke="#0f172a" strokeWidth={2} />
-          <line x1={obsX - 14} y1={obsY} x2={obsX + 14} y2={obsY} stroke="#0f172a" strokeWidth={1.2} />
-          <line x1={obsX} y1={obsY - 14} x2={obsX} y2={obsY + 14} stroke="#0f172a" strokeWidth={1.2} />
+          <circle cx={obsX} cy={obsY} r={9} fill="none" stroke="#1C2A36" strokeWidth={2} />
+          <line x1={obsX - 14} y1={obsY} x2={obsX + 14} y2={obsY} stroke="#1C2A36" strokeWidth={1.2} />
+          <line x1={obsX} y1={obsY - 14} x2={obsX} y2={obsY + 14} stroke="#1C2A36" strokeWidth={1.2} />
           <text x={obsX + 14} y={obsY - 12} className="fill-slate-700 font-sans" fontSize={8.5} fontWeight={600}>
             Observation
           </text>
@@ -152,7 +152,7 @@ export default function HeadMap({
             const y = MARGIN.top + colorbarHeight * fraction;
             return (
               <g key={`legend-${fraction}`}>
-                <line x1={colorbarX + 16} y1={y} x2={colorbarX + 20} y2={y} stroke="#94a3b8" strokeWidth={1} />
+                <line x1={colorbarX + 16} y1={y} x2={colorbarX + 20} y2={y} stroke="#8EA0B2" strokeWidth={1} />
                 <text x={colorbarX + 24} y={y + 3} className="fill-slate-500 font-mono" fontSize={8.5}>
                   {value.toFixed(1)}
                 </text>
@@ -165,11 +165,11 @@ export default function HeadMap({
         </g>
 
         <g transform={`translate(${MARGIN.left + 8}, ${VIEW_HEIGHT - 20})`}>
-          <line x1={0} y1={0} x2={0} y2={-20} stroke="#475569" strokeWidth={1.2} markerEnd="url(#north-arrow)" />
+          <line x1={0} y1={0} x2={0} y2={-20} stroke="#3D4E5E" strokeWidth={1.2} markerEnd="url(#north-arrow)" />
           <text x={0} y={-26} textAnchor="middle" className="fill-slate-500 font-sans" fontSize={8}>
             N
           </text>
-          <line x1={20} y1={-4} x2={38} y2={-4} stroke="#0f172a" strokeWidth={1.2} />
+          <line x1={20} y1={-4} x2={38} y2={-4} stroke="#1C2A36" strokeWidth={1.2} />
           <text x={42} y={-1} className="fill-slate-500 font-sans" fontSize={8}>
             Observation
           </text>

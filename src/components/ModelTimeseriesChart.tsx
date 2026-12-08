@@ -69,11 +69,11 @@ export default function ModelTimeseriesChart({
       >
         <defs>
           <linearGradient id="head-area" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="#0ea5e9" stopOpacity={0.28} />
-            <stop offset="100%" stopColor="#0ea5e9" stopOpacity={0.02} />
+            <stop offset="0%" stopColor="#3572AC" stopOpacity={0.28} />
+            <stop offset="100%" stopColor="#3572AC" stopOpacity={0.02} />
           </linearGradient>
         </defs>
-        <rect x={0} y={0} width={VIEW_WIDTH} height={height} fill="#f8fafc" rx={12} />
+        <rect x={0} y={0} width={VIEW_WIDTH} height={height} fill="#F5F8FA" rx={12} />
         <text x={margin.left} y={15} className="fill-slate-500 font-sans" fontSize={9.5} fontWeight={700}>
           OBSERVATION HEAD RESPONSE
         </text>
@@ -85,7 +85,7 @@ export default function ModelTimeseriesChart({
               y1={yForHead(value)}
               x2={VIEW_WIDTH - margin.right}
               y2={yForHead(value)}
-              stroke="#e2e8f0"
+              stroke="#DBE3EA"
               strokeWidth={1}
               strokeDasharray={index === 0 || index === yTicks.length - 1 ? undefined : '3 4'}
             />
@@ -97,22 +97,22 @@ export default function ModelTimeseriesChart({
 
         {xTicks.map((value, index) => (
           <g key={`x-${index}`}>
-            <line x1={xForDay(value)} y1={plotBottom} x2={xForDay(value)} y2={plotBottom + 4} stroke="#94a3b8" strokeWidth={1} />
+            <line x1={xForDay(value)} y1={plotBottom} x2={xForDay(value)} y2={plotBottom + 4} stroke="#8EA0B2" strokeWidth={1} />
             <text x={xForDay(value)} y={plotBottom + 17} textAnchor="middle" className="fill-slate-400 font-mono" fontSize={9}>
               {Math.round(value)} d
             </text>
           </g>
         ))}
 
-        <line x1={margin.left} y1={margin.top} x2={margin.left} y2={plotBottom} stroke="#cbd5e1" strokeWidth={1} />
-        <line x1={margin.left} y1={plotBottom} x2={VIEW_WIDTH - margin.right} y2={plotBottom} stroke="#cbd5e1" strokeWidth={1} />
+        <line x1={margin.left} y1={margin.top} x2={margin.left} y2={plotBottom} stroke="#C2CFDA" strokeWidth={1} />
+        <line x1={margin.left} y1={plotBottom} x2={VIEW_WIDTH - margin.right} y2={plotBottom} stroke="#C2CFDA" strokeWidth={1} />
 
         <line
           x1={margin.left}
           y1={yForHead(initialHeadM)}
           x2={VIEW_WIDTH - margin.right}
           y2={yForHead(initialHeadM)}
-          stroke="#64748b"
+          stroke="#6B7E90"
           strokeWidth={1.2}
           strokeDasharray="5 4"
         />
@@ -121,11 +121,11 @@ export default function ModelTimeseriesChart({
         </text>
 
         <path d={areaPath} fill="url(#head-area)" />
-        <path d={linePath} fill="none" stroke="#0284c7" strokeWidth={2.25} strokeLinejoin="round" strokeLinecap="round" />
+        <path d={linePath} fill="none" stroke="#1A5FA8" strokeWidth={2.25} strokeLinejoin="round" strokeLinecap="round" />
 
         {points.length <= 40 &&
           points.map((point) => (
-            <circle key={`pt-${point.day}`} cx={xForDay(point.day)} cy={yForHead(point.head)} r={2.4} fill="#0284c7">
+            <circle key={`pt-${point.day}`} cx={xForDay(point.day)} cy={yForHead(point.head)} r={2.4} fill="#1A5FA8">
               <title>{`Day ${point.day}: head ${point.head.toFixed(3)} m, drawdown ${point.drawdown.toFixed(3)} m`}</title>
             </circle>
           ))}
@@ -143,7 +143,7 @@ export default function ModelTimeseriesChart({
         </text>
 
         <g transform={`translate(${margin.left + 10}, ${margin.top + 16})`}>
-          <rect x={0} y={-8} width={150} height={30} fill="#ffffff" opacity={0.82} rx={6} stroke="#e2e8f0" />
+          <rect x={0} y={-8} width={150} height={30} fill="#ffffff" opacity={0.82} rx={6} stroke="#DBE3EA" />
           <text x={8} y={4} className="fill-slate-600 font-sans" fontSize={8.5} fontWeight={700}>
             Final head: {finalPoint.head.toFixed(2)} m
           </text>

@@ -36,7 +36,7 @@ export const AQUIFER_LAYER_PRESETS: Record<
   },
   fractured_rock: {
     name: 'Fractured rock',
-    color: '#64748b',
+    color: '#6B7E90',
     conductivity: 0.15,
     specificYield: 0.02,
     thickness: 10,

@@ -44,14 +44,14 @@ export default function AquiferBlock3D({ model, analysis }: AquiferBlock3DProps)
       >
         <defs>
           <linearGradient id="block-sky" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="#f8fafc" />
+            <stop offset="0%" stopColor="#F5F8FA" />
             <stop offset="100%" stopColor="#eef2f7" />
           </linearGradient>
           <marker id="block-flow-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
             <path d="M 0 0 L 10 5 L 0 10 z" fill="#0f766e" />
           </marker>
           <marker id="block-blue-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-            <path d="M 0 0 L 10 5 L 0 10 z" fill="#0284c7" />
+            <path d="M 0 0 L 10 5 L 0 10 z" fill="#1A5FA8" />
           </marker>
           <marker id="block-red-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
             <path d="M 0 0 L 10 5 L 0 10 z" fill="#e11d48" />
@@ -106,7 +106,7 @@ export default function AquiferBlock3D({ model, analysis }: AquiferBlock3DProps)
                   y={Math.max(top, waterY)}
                   width={width}
                   height={Math.max(0, bottom - Math.max(top, waterY))}
-                  fill="#0284c7"
+                  fill="#1A5FA8"
                   opacity={0.16}
                   pointerEvents="none"
                 />
@@ -116,7 +116,7 @@ export default function AquiferBlock3D({ model, analysis }: AquiferBlock3DProps)
                 y1={(top + bottom) / 2}
                 x2={x0 + width + depthX + 12}
                 y2={(top + bottom) / 2 + depthY / 2}
-                stroke="#94a3b8"
+                stroke="#8EA0B2"
                 strokeWidth={1}
               />
               <text
@@ -142,13 +142,13 @@ export default function AquiferBlock3D({ model, analysis }: AquiferBlock3DProps)
 
         <polygon
           points={`${x0},${waterY} ${x0 + width},${waterY} ${x0 + width + depthX},${waterY + depthY} ${x0 + depthX},${waterY + depthY}`}
-          fill="#0ea5e9"
+          fill="#3572AC"
           opacity={0.28}
-          stroke="#0284c7"
+          stroke="#1A5FA8"
           strokeWidth={1.5}
           strokeDasharray="6 3"
         />
-        <line x1={x0} y1={waterY} x2={x0 + width} y2={waterY} stroke="#0284c7" strokeWidth={2.5} />
+        <line x1={x0} y1={waterY} x2={x0 + width} y2={waterY} stroke="#1A5FA8" strokeWidth={2.5} />
         <text x={x0 + 10} y={waterY - 8} className="fill-sky-700 font-sans" fontSize={9.5} fontWeight={700}>
           Water table · {analysis.waterTableDepthM.toFixed(1)} m bgl
         </text>
@@ -174,10 +174,10 @@ export default function AquiferBlock3D({ model, analysis }: AquiferBlock3DProps)
         </text>
 
         <g>
-          <rect x={rechargeX - 5} y={y0 - 10} width={10} height={16} fill="#0369a1" rx={2} />
-          <line x1={rechargeX} y1={y0 + 6} x2={rechargeX} y2={waterY + 6} stroke="#0ea5e9" strokeWidth={3} markerEnd="url(#block-blue-arrow)" />
-          <line x1={rechargeX - 15} y1={y0 - 5} x2={rechargeX - 6} y2={y0 + 5} stroke="#0284c7" strokeWidth={2} markerEnd="url(#block-blue-arrow)" />
-          <line x1={rechargeX + 15} y1={y0 - 5} x2={rechargeX + 6} y2={y0 + 5} stroke="#0284c7" strokeWidth={2} markerEnd="url(#block-blue-arrow)" />
+          <rect x={rechargeX - 5} y={y0 - 10} width={10} height={16} fill="#124A86" rx={2} />
+          <line x1={rechargeX} y1={y0 + 6} x2={rechargeX} y2={waterY + 6} stroke="#3572AC" strokeWidth={3} markerEnd="url(#block-blue-arrow)" />
+          <line x1={rechargeX - 15} y1={y0 - 5} x2={rechargeX - 6} y2={y0 + 5} stroke="#1A5FA8" strokeWidth={2} markerEnd="url(#block-blue-arrow)" />
+          <line x1={rechargeX + 15} y1={y0 - 5} x2={rechargeX + 6} y2={y0 + 5} stroke="#1A5FA8" strokeWidth={2} markerEnd="url(#block-blue-arrow)" />
           <text x={rechargeX} y={y0 - 19} textAnchor="middle" className="fill-sky-700 font-sans" fontSize={9} fontWeight={700}>
             Recharge
           </text>
@@ -185,7 +185,7 @@ export default function AquiferBlock3D({ model, analysis }: AquiferBlock3DProps)
 
         <g>
           <rect x={pumpingX - 4} y={y0 - 11} width={8} height={17} fill="#be123c" rx={2} />
-          <line x1={pumpingX} y1={y0 + 6} x2={pumpingX} y2={y0 + heightPx * 0.75} stroke="#475569" strokeWidth={4} />
+          <line x1={pumpingX} y1={y0 + 6} x2={pumpingX} y2={y0 + heightPx * 0.75} stroke="#3D4E5E" strokeWidth={4} />
           <rect x={pumpingX - 7} y={waterY + 10} width={14} height={Math.max(16, y0 + heightPx * 0.75 - waterY - 10)} fill="#e11d48" opacity={0.35} rx={2} />
           <line x1={pumpingX} y1={y0 + heightPx * 0.75} x2={pumpingX} y2={y0 + 6} stroke="#e11d48" strokeWidth={2} markerEnd="url(#block-red-arrow)" opacity={0.85} />
           <path
@@ -202,22 +202,22 @@ export default function AquiferBlock3D({ model, analysis }: AquiferBlock3DProps)
         </g>
 
         <g transform={`translate(38, 410)`}>
-          <line x1={0} y1={0} x2={0} y2={-64} stroke="#64748b" strokeWidth={1.5} markerEnd="url(#block-flow-arrow)" />
+          <line x1={0} y1={0} x2={0} y2={-64} stroke="#6B7E90" strokeWidth={1.5} markerEnd="url(#block-flow-arrow)" />
           <text x={0} y={-70} textAnchor="middle" className="fill-slate-500 font-mono" fontSize={8}>
             Elevation
           </text>
-          <line x1={20} y1={10} x2={62} y2={-14} stroke="#64748b" strokeWidth={1.2} />
+          <line x1={20} y1={10} x2={62} y2={-14} stroke="#6B7E90" strokeWidth={1.2} />
           <text x={68} y={-18} className="fill-slate-500 font-mono" fontSize={8}>
             Ground surface
           </text>
-          <line x1={20} y1={24} x2={62} y2={0} stroke="#0284c7" strokeWidth={1.2} strokeDasharray="3 2" />
+          <line x1={20} y1={24} x2={62} y2={0} stroke="#1A5FA8" strokeWidth={1.2} strokeDasharray="3 2" />
           <text x={68} y={-4} className="fill-slate-500 font-mono" fontSize={8}>
             Water table
           </text>
         </g>
 
         <g transform={`translate(${VIEW_WIDTH - 250}, 402)`}>
-          <rect x={0} y={0} width={11} height={11} fill="#0ea5e9" opacity={0.65} rx={2} />
+          <rect x={0} y={0} width={11} height={11} fill="#3572AC" opacity={0.65} rx={2} />
           <text x={17} y={9} className="fill-slate-500 font-sans" fontSize={8.5}>
             Saturated zone
           </text>

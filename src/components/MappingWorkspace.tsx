@@ -637,7 +637,7 @@ export default function MappingWorkspace({
           </div>
 
           {/* Assessment preview */}
-          <div className="bg-gradient-to-br from-slate-900 to-sky-950 text-white rounded-2xl p-4 shadow-lg space-y-3">
+          <div className="bg-brand-navy text-white rounded-2xl p-4 space-y-3">
             <div className="flex items-center justify-between">
               <span className="text-[10px] font-bold uppercase tracking-widest text-sky-300">
                 Location assessment
