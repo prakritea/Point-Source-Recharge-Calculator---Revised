@@ -644,6 +644,12 @@ export default function NumericalModelWorkspace() {
                   </div>
                 </div>
 
+                {result.engine === 'numpy-preview' && (
+                  <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-[10px] text-amber-800 leading-relaxed">
+                    This run used the built-in NumPy finite-difference preview solver, not MODFLOW 6. Results are a screening approximation and must not be described as MODFLOW-validated.
+                  </div>
+                )}
+
                 {result.warnings && result.warnings.length > 0 && (
                   <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 space-y-1.5">
                     <span className="text-[10px] uppercase tracking-wider font-bold text-amber-700 flex items-center gap-1">

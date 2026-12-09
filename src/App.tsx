@@ -32,6 +32,7 @@ import ProjectWorkspace from './components/ProjectWorkspace';
 import MonitoringWorkspace from './components/MonitoringWorkspace';
 import RainfallWorkspace from './components/RainfallWorkspace';
 import ModelLabWorkspace from './components/ModelLabWorkspace';
+import { apportionedRiseM, calculateStorageChangeM3 } from './lib/recharge';
 
 export default function App() {
   // --- STATE ---
@@ -126,15 +127,22 @@ export default function App() {
   const isValid = Object.keys(validationErrors).length === 0;
 
   // --- MATHEMATICAL FORMULAS ---
-  const apportionedRise = useMemo<number>(() => {
-    if (netRiseGwl === null) return 0;
-    return (netRiseGwl * apportionment) / 100;
-  }, [netRiseGwl, apportionment]);
+  const apportionedRise = useMemo<number>(
+    () => apportionedRiseM(netRiseGwl ?? 0, apportionment),
+    [netRiseGwl, apportionment]
+  );
 
   const pointSourceRecharge = useMemo<number | null>(() => {
-    if (!isValid || specificYield === null || areaInfluence === null) return null;
-    return specificYield * apportionedRise * areaInfluence;
-  }, [isValid, specificYield, apportionedRise, areaInfluence]);
+    if (!isValid || specificYield === null || netRiseGwl === null || areaInfluence === null) {
+      return null;
+    }
+    return calculateStorageChangeM3({
+      specificYield,
+      netRiseM: netRiseGwl,
+      apportionmentPct: apportionment,
+      areaInfluenceM2: areaInfluence,
+    });
+  }, [isValid, specificYield, netRiseGwl, apportionment, areaInfluence]);
 
   // Convert to Litres
   const pointSourceRechargeLitres = useMemo<number | null>(() => {
@@ -859,7 +867,7 @@ export default function App() {
           <div className="flex flex-col sm:flex-row items-center justify-between gap-3 text-[11px] text-sky-200/60 font-sans">
             <p>© 2026 Waterloo Scale. All rights reserved.</p>
             <p>
-              Point Source Recharge Calculator — a Waterloo Scale product. CGWB methodology.
+              Point Source Recharge Calculator — a Waterloo Scale product. Indicative storage-change screening; hydrogeological validation required.
             </p>
           </div>
         </div>
@@ -905,7 +913,7 @@ export default function App() {
               <section className="space-y-2">
                 <h4 className="font-display font-bold text-slate-900">1. Methodology Overview</h4>
                 <p>
-                  Central Ground Water Board (CGWB) of India provides guidelines for estimating groundwater draft and recharge. For local artificial recharge structures (like percolation tanks, check dams, and recharge shafts), point-source recharge assessment relies on the volumetric rise of groundwater within the structure's physical area of influence.
+                  This calculator applies a transparent storage-change equation to a user-defined groundwater-level rise and influence area. It is a screening tool for local recharge structures such as percolation tanks, check dams, and recharge shafts. It does not establish measured recharge, structure-attributable recharge, or regulatory compliance.
                 </p>
               </section>
 
@@ -915,7 +923,7 @@ export default function App() {
                   <span className="text-[10px] text-slate-400 uppercase font-bold tracking-wider block mb-1">Standard Hydrology Model</span>
                   <span className="text-sky-700 font-bold text-sm">Q = Sy × Hr × A</span>
                   <p className="text-[11px] text-slate-500 mt-2">
-                    Where: Q is the total recharge (m³), Sy is the Specific Yield of the formation, Hr is the rise in groundwater level apportioned to structure (m), and A is the estimated plan area of influence of the structure (m²).
+                    Where: Q is the indicative groundwater storage change (m³), Sy is the specific yield of the formation, Hr is the groundwater-level rise apportioned to the structure (m), and A is the plan area of influence (m²). The result requires hydrogeological validation.
                   </p>
                 </div>
               </section>
@@ -927,7 +935,7 @@ export default function App() {
                     <strong className="text-slate-800">Specific Yield (Sy):</strong> Represents the drainable porosity of the aquifer. In clayey aquifers, specific yield can be as low as 6%, while in sandy alluvial sands it can reach up to 16%. In massive hard rock, it averages below 0.3%.
                   </li>
                   <li>
-                    <strong className="text-slate-800">Recharge Apportionment (%):</strong> Not all observed seasonal groundwater rise is contributed by the structures themselves (some is due to lateral regional recharge, rainfall infiltration, etc.). An apportionment ratio (typically 78% default or site-specific) helps isolate the direct impact of artificial recharge structures.
+                    <strong className="text-slate-800">Recharge Apportionment (%):</strong> Not all observed seasonal groundwater rise is caused by the structures (some may reflect lateral inflow, rainfall infiltration, pumping changes, or other processes). Any apportionment is a user assumption and must be justified for the project. It does not by itself establish structure attribution.
                   </li>
                   <li>
                     <strong className="text-slate-800">Area of Influence (A):</strong> The zone surrounding the recharge shaft/tanks over which groundwater elevations are observed to show direct elevation rise due to percolation.
@@ -936,9 +944,9 @@ export default function App() {
               </section>
 
               <section className="space-y-2">
-                <h4 className="font-display font-bold text-slate-900">4. CGWB Specific Yield Standards</h4>
+                <h4 className="font-display font-bold text-slate-900">4. Indicative Specific Yield Ranges</h4>
                 <p className="text-xs text-slate-500">
-                  The recommended values used in this calculator are derived directly from CGWB standards. Sandy Alluvium (16%), Silty Alluvium (10%), Clayey Alluvium (6%). Hard rock areas vary from Weathered Granites (1.5% to 3.0%), Sandstone (3.0%), Limestone (2.0%), Phyllites (1.5%), to Massive Poorly Fractured Rock (0.3%).
+                  Formation values shown in the reference dropdown are unverified reference values pending source review (see `CGWB_REFERENCE_REGISTER.md`). Do not cite them as official CGWB standards or use them as project defaults without verifying the primary source and aquifer conditions.
                 </p>
               </section>
             </div>

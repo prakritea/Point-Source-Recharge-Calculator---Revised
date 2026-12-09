@@ -36,6 +36,7 @@ import {
   formatAreaSecondary,
   formatCoord,
   isPointInPolygon,
+  isValidLatLng,
   makePolygon,
   newId,
   polygonAreaM2,
@@ -321,14 +322,17 @@ export default function MappingWorkspace({
         const geometry = feature?.geometry;
         const props = feature?.properties ?? {};
         if (geometry?.type === 'Polygon' && !polygon) {
-          polygon = geometry as GeoPolygon;
+          const candidate = geometry as GeoPolygon;
+          if (polygonAreaM2(candidate) !== null) polygon = candidate;
         } else if (geometry?.type === 'Point') {
           const [lng, lat] = geometry.coordinates as [number, number];
+          const location = { lat, lng };
+          if (!isValidLatLng(location)) return;
           if (props.kind === 'monitoring-well') {
             importedWells.push({
               id: newId(),
               name: props.name ?? `Monitoring Well ${site.wells.length + importedWells.length + 1}`,
-              location: { lat, lng },
+              location,
               depth: typeof props.depth === 'number' ? props.depth : undefined,
               measurements: Array.isArray(props.measurements)
                 ? props.measurements.map((m: any) => ({
@@ -340,7 +344,7 @@ export default function MappingWorkspace({
                 : [],
             });
           } else {
-            structureLocation = { lat, lng };
+            structureLocation = location;
           }
         }
       });

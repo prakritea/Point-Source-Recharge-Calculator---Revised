@@ -1,12 +1,13 @@
 import 'dotenv/config';
 import express from 'express';
 import type { Request, Response } from 'express';
-import { randomUUID } from 'node:crypto';
+import { randomUUID, timingSafeEqual } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { dbConfigured, pool } from './db.ts';
+import { isValidLatLng, polygonAreaM2 } from '../src/lib/geo.ts';
 import type {
   GeoPolygon,
   GroundwaterMeasurement,
@@ -17,14 +18,41 @@ import type {
 
 const app = express();
 const PORT = Number(process.env.PORT ?? 3001);
+const API_KEY = process.env.API_KEY?.trim() ?? '';
 
+function secureEquals(provided: string, expected: string): boolean {
+  const providedBuffer = Buffer.from(provided);
+  const expectedBuffer = Buffer.from(expected);
+  return (
+    providedBuffer.length === expectedBuffer.length &&
+    timingSafeEqual(providedBuffer, expectedBuffer)
+  );
+}
+
+app.disable('x-powered-by');
 app.use(express.json({ limit: '5mb' }));
 app.use((req: Request, res: Response, next) => {
   res.setHeader('Access-Control-Allow-Origin', process.env.CORS_ORIGIN ?? '*');
   res.setHeader('Access-Control-Allow-Methods', 'GET,POST,PUT,DELETE,OPTIONS');
-  res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization, X-API-Key');
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('Referrer-Policy', 'no-referrer');
   if (req.method === 'OPTIONS') {
     res.sendStatus(204);
+    return;
+  }
+  next();
+});
+app.use('/api', (req: Request, res: Response, next) => {
+  if (!API_KEY || req.path === '/health') {
+    next();
+    return;
+  }
+  const bearer = req.header('authorization')?.match(/^Bearer\s+(.+)$/i)?.[1];
+  const provided = req.header('x-api-key') ?? bearer ?? '';
+  if (!secureEquals(provided, API_KEY)) {
+    res.setHeader('WWW-Authenticate', 'Bearer');
+    res.status(401).json({ error: 'Unauthorized.' });
     return;
   }
   next();
@@ -192,6 +220,52 @@ async function fetchSite(id: string): Promise<RechargeSite | null> {
   return mapSite(siteResult.rows[0], wellsResult.rows);
 }
 
+function validateSitePayload(value: unknown): string | null {
+  if (!value || typeof value !== 'object') return 'Invalid site payload.';
+  const site = value as Partial<RechargeSite>;
+  if (typeof site.name !== 'string' || site.name.trim().length > 200) {
+    return 'Site name must be a string of 200 characters or fewer.';
+  }
+  if (site.structureLocation && !isValidLatLng(site.structureLocation)) {
+    return 'Structure location is invalid.';
+  }
+  if (site.influencePolygon) {
+    if (site.influencePolygon.type !== 'Polygon' || polygonAreaM2(site.influencePolygon) === null) {
+      return 'Influence polygon is invalid, self-intersecting, or out of bounds.';
+    }
+  }
+  if (site.wells !== undefined && !Array.isArray(site.wells)) return 'Wells must be an array.';
+  if ((site.wells?.length ?? 0) > 500) return 'A site cannot contain more than 500 wells.';
+
+  let measurementCount = 0;
+  for (const well of site.wells ?? []) {
+    if (!well || typeof well !== 'object') return 'Invalid well payload.';
+    if (typeof well.name !== 'string' || well.name.trim().length > 200) {
+      return 'Well name must be a string of 200 characters or fewer.';
+    }
+    if (well.location && !isValidLatLng(well.location)) return 'A well location is invalid.';
+    if (well.depth !== undefined && well.depth !== null && (!Number.isFinite(well.depth) || well.depth < 0)) {
+      return 'Well depth must be a non-negative number.';
+    }
+    if (well.measurements !== undefined && !Array.isArray(well.measurements)) {
+      return 'Well measurements must be an array.';
+    }
+    measurementCount += well.measurements?.length ?? 0;
+    if (measurementCount > 50_000) return 'A site cannot contain more than 50,000 measurements.';
+    for (const measurement of well.measurements ?? []) {
+      if (!measurement || typeof measurement !== 'object') return 'Invalid measurement payload.';
+      if (typeof measurement.date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(measurement.date)) {
+        return 'Measurement dates must use YYYY-MM-DD.';
+      }
+      if (!Number.isFinite(measurement.waterLevel)) return 'Measurement water level must be a finite number.';
+      if (!['pre', 'post', 'other'].includes(measurement.season ?? 'other')) {
+        return 'Measurement season must be pre, post, or other.';
+      }
+    }
+  }
+  return null;
+}
+
 function requireDb(res: Response): boolean {
   if (!pool) {
     res.status(503).json({
@@ -260,11 +334,12 @@ app.put('/api/sites/:id', async (req: Request, res: Response) => {
     res.status(400).json({ error: 'Invalid site id.' });
     return;
   }
-  const site = req.body as RechargeSite;
-  if (!site || typeof site !== 'object') {
-    res.status(400).json({ error: 'Invalid site payload.' });
+  const payloadError = validateSitePayload(req.body);
+  if (payloadError) {
+    res.status(400).json({ error: payloadError });
     return;
   }
+  const site = req.body as RechargeSite;
 
   const client = await pool!.connect();
   try {
@@ -439,6 +514,43 @@ app.get('/api/modflow/status', async (_req: Request, res: Response) => {
   }
 });
 
+function modflowResultError(result: any): string | null {
+  if (!result || typeof result !== 'object') return 'Model runner returned an invalid response.';
+  if (result.status !== 'ok' && result.status !== 'error') return 'Model runner returned an unknown status.';
+  if (result.status === 'error') return null;
+  if (result.engine !== 'numpy-preview' && result.engine !== 'modflow6') {
+    return 'Model runner returned an unknown engine.';
+  }
+  if (!Array.isArray(result.heads) || result.heads.length === 0) return 'Model runner returned no heads.';
+  if (result.heads.length > 200 || result.heads.some((row: unknown) => !Array.isArray(row) || row.length > 200)) {
+    return 'Model runner returned an oversized head grid.';
+  }
+  if (result.heads.some((row: unknown[]) => row.some((value) => !Number.isFinite(Number(value))))) {
+    return 'Model runner returned non-finite heads.';
+  }
+  if (!Array.isArray(result.timeseries) || result.timeseries.length === 0) {
+    return 'Model runner returned no observation timeseries.';
+  }
+  if (result.timeseries.length > 5000) return 'Model runner returned an oversized timeseries.';
+  if (result.timeseries.some((point: any) => !Number.isFinite(Number(point?.head)))) {
+    return 'Model runner returned non-finite timeseries values.';
+  }
+  const summary = result.summary;
+  const requiredSummary = [
+    'initialHeadM',
+    'minHeadM',
+    'maxHeadM',
+    'finalObservationHeadM',
+    'maxDrawdownM',
+    'rechargeVolumeM3',
+    'pumpingVolumeM3',
+  ];
+  if (!summary || requiredSummary.some((key) => !Number.isFinite(Number(summary[key])))) {
+    return 'Model runner returned an incomplete summary.';
+  }
+  return null;
+}
+
 app.post('/api/modflow/run', async (req: Request, res: Response) => {
   const payload = req.body;
   if (!payload || typeof payload !== 'object') {
@@ -457,6 +569,17 @@ app.post('/api/modflow/run', async (req: Request, res: Response) => {
       console.warn('[modflow]', stderr.trim().slice(0, 2000));
     }
     const result = JSON.parse(stdout);
+    const validationError = modflowResultError(result);
+    if (validationError) {
+      res.status(502).json({
+        status: 'error',
+        engine: 'numpy-preview',
+        message: validationError,
+        elapsedMs: 0,
+        warnings: [],
+      });
+      return;
+    }
     res.status(result?.status === 'error' ? 422 : 200).json(result);
   } catch (error) {
     const message = error instanceof Error ? error.message : 'Python groundwater model failed.';
@@ -489,5 +612,11 @@ app.listen(PORT, () => {
   console.log(`[api] Groundwater GIS API listening on http://localhost:${PORT}`);
   if (!dbConfigured) {
     console.warn('[api] DATABASE_URL not set — spatial persistence disabled (localStorage fallback).');
+  }
+  if (!API_KEY) {
+    console.warn('[api] API_KEY not set — API authentication disabled. Set API_KEY before exposing this server.');
+  }
+  if (!process.env.CORS_ORIGIN) {
+    console.warn('[api] CORS_ORIGIN not set — browser origins are unrestricted. Set CORS_ORIGIN in production.');
   }
 });

@@ -107,10 +107,10 @@ export default function CalculationDetails({
                     <span className="text-[10px] font-bold text-sky-600 uppercase tracking-widest bg-sky-50 px-2 py-0.5 rounded">
                       Step 2
                     </span>
-                    <span className="text-xs font-semibold text-slate-500 font-display">Point Source Recharge</span>
+                    <span className="text-xs font-semibold text-slate-500 font-display">Estimated Storage Change</span>
                   </div>
                   <h4 className="text-xs font-medium text-slate-700 font-sans mb-3">
-                    Calculate point source recharge volume (Q) based on specific yield, apportioned rise, and area of influence:
+                    Calculate the indicative groundwater storage-change volume (Q) from specific yield, apportioned rise, and area of influence:
                   </h4>
                   <div className="bg-white rounded-lg p-3 border border-slate-100 font-mono text-xs text-slate-800 space-y-1.5 shadow-2xs">
                     <div className="text-slate-400 text-[10px] uppercase">Formula:</div>
@@ -137,7 +137,7 @@ export default function CalculationDetails({
                     <span className="text-xs font-semibold text-slate-500 font-display">Convert to Litres</span>
                   </div>
                   <h4 className="text-xs font-medium text-slate-700 font-sans mb-3">
-                    Convert groundwater recharge capacity from cubic metres (m³) to standard metric litres:
+                    Convert the estimated storage-change volume from cubic metres (m³) to standard metric litres:
                   </h4>
                   <div className="bg-white rounded-lg p-3 border border-slate-100 font-mono text-xs text-slate-800 space-y-1.5 shadow-2xs">
                     <div className="text-slate-400 text-[10px] uppercase">Formula:</div>

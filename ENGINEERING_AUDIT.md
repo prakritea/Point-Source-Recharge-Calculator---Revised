@@ -1,9 +1,11 @@
 # Engineering Audit — Waterloo Scale Point Source Recharge Calculator
 
-**Audit date:** 2026-12-08  
+**Audit date:** 2026-12-09  
 **Auditor:** automated code audit (repo inspection)  
 **Repo:** `Point-Source-Recharge-Calculator-complete--main` (Vite + React 19 + TypeScript frontend; optional Express/PostGIS API; optional Python MODFLOW bridge)  
 **Scope:** full repository static audit (frontend, backend, scripts, schema, persistence, calculations). No UI redesign performed. No formulas changed silently.
+
+> **Status note:** Sections 1–8 preserve the pre-remediation audit findings and line references. Current remediation state is tracked in §10 Status summary and §11 Remediation log.
 
 ## 1. Executive summary (critical findings)
 
@@ -90,16 +92,17 @@
 - **Silent failure:** localStorage save/load swallow errors (`src/lib/monitoring.ts:268-274`, `src/lib/rainfall.ts:222-228`, `src/lib/storage.ts:23-29`).
 - **Cross-module side effect:** importing wells in Rainfall workspace writes to monitoring localStorage (`src/components/RainfallWorkspace.tsx:446`).
 - **Before/after attribution:** uses year-only comparison and excludes construction year (`src/lib/monitoring.ts:633-654`); no rainfall/control/confounder handling; result can be misread as causation.
-- **GIS geometry:** `polygonAreaM2`/`isPointInPolygon` catch and return null/false (`src/lib/geo.ts:33-59`); no invalid/self-intersect validation; import keeps first polygon and appends wells (`src/components/MappingWorkspace.tsx:318-361`).
-- **Project aggregation:** sums all rows; no duplicate/overlap/double-count protection (`src/lib/project.ts:46-117`).
+- **GIS geometry:** `polygonAreaM2`/`isPointInPolygon` now reject invalid rings and self-intersecting polygons (`src/lib/geo.ts`); import keeps first valid polygon and appends wells (`src/components/MappingWorkspace.tsx`).
+- **Project aggregation:** sums all rows; duplicate-name/category rows and fractional counts are now warned, but geometric overlap/double-count protection still requires spatial linkage (`src/lib/project.ts`).
 - **Scenario clamp:** specific yield/apportionment silently clamped (`src/lib/scenarios.ts:39-56`), can hide percent-vs-decimal entry error.
 
 ## 7. Backend / persistence / security audit
 
-- **Auth:** none (`server/index.ts`, `db/schema.sql`).
-- **Project isolation:** none. Global latest-site endpoint (`server/index.ts:219-235`); any UUID GET/PUT/DELETE.
-- **CORS:** default `*` (`server/index.ts:23`).
-- **Storage model:** one site graph replaced wholesale on PUT (child delete/reinsert) (`server/index.ts:302-337`).
+- **Auth:** optional shared `API_KEY` guard for `/api/*` (`server/index.ts`); no user accounts, roles, or per-project authorization.
+- **Project isolation:** none. Global latest-site endpoint; any UUID GET/PUT/DELETE once the shared key is accepted.
+- **CORS:** configurable via `CORS_ORIGIN`; still defaults to `*` with a startup warning (`server/index.ts`).
+- **Headers:** `x-powered-by` disabled; basic `nosniff` and referrer-policy headers added.
+- **Storage model:** one site graph replaced wholesale on PUT (child delete/reinsert); payload size, coordinate, polygon, date, and numeric validation added (`server/index.ts`).
 - **Backup/migrations:** manual SQL only (`db/schema.sql`, `package.json` db:init). No migration framework, no backups, no audit log.
 - **Browser storage:** used as primary persistence for most modules; not a production backup.
 - **MODFLOW bridge:** local process spawn, 90s timeout, 20MB output cap, no queue/auth (`server/index.ts:38-87`). Python preview fallback is explicit but UI must not present preview as MODFLOW6-validated result.
@@ -113,22 +116,39 @@
 1. **Blocker/safety:** remove auto-loading/saving of synthetic datasets; start workspaces empty with explicit “Load demonstration data (not for reporting)” action. (Stage 2)
 2. **Blocker/safety:** relabel recharge output as “Estimated groundwater storage change (indicative; not measured recharge / not attribution)” and add methodology warning. (Stage 2/3)
 3. **Blocker/correctness:** isolate calculation engine, add unit tests for formula/units/rounding/invalid inputs and the 282600/49514571 regression check. (Stage 3)
-4. **High:** unify monitoring/rainfall datum handling and calendar-lag logic; add duplicate/outlier/missing-data flags and observation counts. (Stage 4)
-5. **High:** GIS validation (coords/polygon validity/self-intersection/provenance) and no silent geometry failure. (Stage 5)
-6. **High:** multi-structure overlap/double-count warnings and provenance fields; no standard-capacity claims without source. (Stage 5)
-7. **Medium:** MODFLOW UI must show NOT CONFIGURED / PREVIEW / MODFLOW6 engine state clearly; no fake “simulated” claims. (Stage 6)
-8. **Medium:** project-scoped persistence design (backend auth/isolation) — requires product/security decision; document as blocked.
-9. **Required docs/tests:** produce remaining deliverables and run tests/build. (Stages 7-8)
+4. **High:** unify monitoring/rainfall datum handling and calendar-lag logic; add duplicate/outlier/missing-data flags and observation counts. (Stage 4 — duplicate/outlier/gap flags added; fuller rainfall QC outstanding)
+5. **High:** GIS validation (coords/polygon validity/self-intersection/provenance) and no silent geometry failure. (Stage 5 — completed for single-ring polygons; CRS provenance outstanding)
+6. **High:** multi-structure overlap/double-count warnings and provenance fields; no standard-capacity claims without source. (Stage 5 — duplicate-row/fractional-count warnings added; geometric overlap detection requires spatial linkage)
+7. **Medium:** MODFLOW UI must show NOT CONFIGURED / PREVIEW / MODFLOW6 engine state clearly; no fake “simulated” claims. (Stage 6 — preview/MODFLOW badges and response validation added; convergence/mass-balance checks outstanding)
+8. **Medium:** project-scoped persistence design (backend auth/isolation) — shared API-key guard added; user/role/project isolation remains blocked pending product/security decision.
+9. **Required docs/tests:** produce remaining deliverables and run tests/build. (Stages 7-8 — completed)
 
 ## 10. Status summary
 
 | Area | Status |
 |---|---|
 | Repository audit | Completed (this document) |
-| Sample-data contamination removal | Not started |
-| Calculation engine tests | Not started |
-| Monitoring/rainfall scientific corrections | Not started |
-| GIS/provenance/double-count safeguards | Not started |
-| MODFLOW verification hardening | Partial (engine exists; reporting gaps) |
-| Auth/project isolation/backup | Not implemented / blocked by product decision |
-| Automated tests | Missing |
+| Sample-data contamination removal | Partial — auto-load removed; demonstration data explicit/non-persisted |
+| Calculation engine tests | Added for core formula (`npm test`) |
+| Monitoring/rainfall scientific corrections | Partial — datum statistics, calendar lag, duplicate/outlier/gap flags fixed; fuller rainfall QC and method review outstanding |
+| GIS/provenance/double-count safeguards | Partial — area source shown; coordinates, rings, and self-intersections validated; project duplicate/fractional rows flagged; geometric overlap/double-count detection outstanding |
+| MODFLOW verification hardening | Partial — engine badges/caveats and response validation added; convergence/mass-balance checks outstanding |
+| Auth/project isolation/backup | Partial — optional shared API key and CORS config; user/role/project isolation and backup remain blocked by product decision |
+| Automated tests | Partial — arithmetic, geometry, project aggregation, and monitoring QC tests; no component/API/MODFLOW suites |
+
+## 11. Remediation log (post-audit)
+
+- Calculator now starts with empty project inputs; `282600`/`0.0032`/`5`/`78` only load via an explicit “Load illustrative example” action.
+- Area-of-influence provenance is shown as `manual`, `GIS polygon`, or `not set`.
+- Recharge output is relabelled as an indicative storage-change estimate, with explicit limitations.
+- Monitoring, Rainfall, Project, and Scenario workspaces no longer auto-load synthetic datasets.
+- Demonstration datasets are labelled `DEMONSTRATION`, require confirmation, are excluded from automatic persistence, and are excluded from operational reporting by policy.
+- Core recharge arithmetic extracted to `src/lib/recharge.ts` and covered by `scripts/recharge.test.ts`.
+- Monitoring summary statistics now use converted water-table values; rainfall lag correlation/scatter now use previous calendar month rather than adjacent array row.
+- Monitoring now flags duplicate-date readings, possible IQR outliers, and observation gaps over 90 days for the selected well.
+- Demonstration datasets are blocked from Excel export.
+- Required documents added: `METHODOLOGY_AND_FORMULAS.md`, `DATA_DICTIONARY.md`, `CGWB_REFERENCE_REGISTER.md`, `TEST_REPORT.md`, `DEPLOYMENT_GUIDE.md`, `HYDROGEOLOGIST_REVIEW_REQUIRED.md`.
+- GeoJSON import now rejects invalid coordinates/rings and self-intersecting polygons; duplicate/outlier warnings added.
+- Optional shared API-key authentication, CORS configuration warning, basic security headers, site-payload validation, and MODFLOW response validation added.
+- Project summaries now warn about repeated structure rows and fractional counts; geometric overlap detection remains blocked by absent spatial structure data.
+- Remaining work: structural overlap detection, CRS provenance, fuller rainfall QC, user/role/project isolation, backup/migrations, and component/integration tests.

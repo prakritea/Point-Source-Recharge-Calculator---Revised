@@ -7,6 +7,11 @@ const RAW_API_BASE = import.meta.env.VITE_API_URL;
 // empty string for same-origin) to enable PostGIS synchronization.
 export const apiConfigured = RAW_API_BASE !== undefined;
 const API_BASE = (RAW_API_BASE ?? '').replace(/\/+$/, '');
+const API_KEY = import.meta.env.VITE_API_KEY?.trim();
+
+function authHeaders(): Record<string, string> {
+  return API_KEY ? { 'X-API-Key': API_KEY } : {};
+}
 
 export function loadLocalSite(): RechargeSite | null {
   try {
@@ -36,7 +41,7 @@ export interface SyncResult {
 export async function loadRemoteSite(): Promise<RechargeSite | null> {
   if (!apiConfigured) return null;
   try {
-    const res = await fetch(`${API_BASE}/api/sites/latest`);
+    const res = await fetch(`${API_BASE}/api/sites/latest`, { headers: authHeaders() });
     if (!res.ok) return null;
     const data = (await res.json()) as { site: RechargeSite | null };
     return data?.site ?? null;
@@ -52,7 +57,7 @@ export async function saveRemoteSite(site: RechargeSite): Promise<SyncResult> {
   try {
     const res = await fetch(`${API_BASE}/api/sites/${encodeURIComponent(site.id)}`, {
       method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', ...authHeaders() },
       body: JSON.stringify(site),
     });
     if (!res.ok) {

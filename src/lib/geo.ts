@@ -26,9 +26,84 @@ export function ringToLatLngs(ring: number[][]): LatLng[] {
   return ring.map(([lng, lat]) => ({ lat, lng }));
 }
 
+export function isValidLatLng(value: LatLng): boolean {
+  return (
+    Number.isFinite(value.lat) &&
+    Number.isFinite(value.lng) &&
+    value.lat >= -90 &&
+    value.lat <= 90 &&
+    value.lng >= -180 &&
+    value.lng <= 180
+  );
+}
+
+function isValidRing(ring: number[][]): boolean {
+  if (ring.length < 4) return false;
+  for (const coordinate of ring) {
+    if (coordinate.length < 2) return false;
+    const [lng, lat] = coordinate;
+    if (!Number.isFinite(lng) || !Number.isFinite(lat)) return false;
+    if (lat < -90 || lat > 90 || lng < -180 || lng > 180) return false;
+  }
+  for (let i = 1; i < ring.length; i += 1) {
+    if (ring[i][0] === ring[i - 1][0] && ring[i][1] === ring[i - 1][1]) return false;
+  }
+  const first = ring[0];
+  const last = ring[ring.length - 1];
+  return first[0] === last[0] && first[1] === last[1];
+}
+
+function orientation(a: number[], b: number[], c: number[]): number {
+  const value = (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
+  if (Math.abs(value) < 1e-12) return 0;
+  return value > 0 ? 1 : -1;
+}
+
+function pointOnSegment(a: number[], b: number[], p: number[]): boolean {
+  return (
+    p[0] >= Math.min(a[0], b[0]) - 1e-12 &&
+    p[0] <= Math.max(a[0], b[0]) + 1e-12 &&
+    p[1] >= Math.min(a[1], b[1]) - 1e-12 &&
+    p[1] <= Math.max(a[1], b[1]) + 1e-12
+  );
+}
+
+function segmentsIntersect(a: number[], b: number[], c: number[], d: number[]): boolean {
+  const o1 = orientation(a, b, c);
+  const o2 = orientation(a, b, d);
+  const o3 = orientation(c, d, a);
+  const o4 = orientation(c, d, b);
+  if (o1 !== o2 && o3 !== o4) return true;
+  if (o1 === 0 && pointOnSegment(a, b, c)) return true;
+  if (o2 === 0 && pointOnSegment(a, b, d)) return true;
+  if (o3 === 0 && pointOnSegment(c, d, a)) return true;
+  if (o4 === 0 && pointOnSegment(c, d, b)) return true;
+  return false;
+}
+
+export function ringSelfIntersects(ring: number[][]): boolean {
+  if (ring.length < 4) return true;
+  const vertexCount = ring.length - 1;
+  for (let i = 0; i < vertexCount; i += 1) {
+    const a = ring[i];
+    const b = ring[(i + 1) % vertexCount];
+    if (a[0] === b[0] && a[1] === b[1]) return true;
+    for (let j = i + 1; j < vertexCount; j += 1) {
+      const adjacent = j === i + 1 || (i === 0 && j === vertexCount - 1);
+      if (adjacent) continue;
+      const c = ring[j];
+      const d = ring[(j + 1) % vertexCount];
+      if (segmentsIntersect(a, b, c, d)) return true;
+    }
+  }
+  return false;
+}
+
 export function makePolygon(points: LatLng[]): GeoPolygon | null {
-  if (points.length < 3) return null;
-  return { type: 'Polygon', coordinates: [latLngsToRing(points)] };
+  if (points.length < 3 || !points.every(isValidLatLng)) return null;
+  const ring = latLngsToRing(points);
+  if (!isValidRing(ring) || ringSelfIntersects(ring)) return null;
+  return { type: 'Polygon', coordinates: [ring] };
 }
 
 export function polygonToFeature(polygon: GeoPolygon): Feature<Polygon> {
@@ -36,7 +111,9 @@ export function polygonToFeature(polygon: GeoPolygon): Feature<Polygon> {
 }
 
 export function polygonAreaM2(polygon: GeoPolygon | null): number | null {
-  if (!polygon || polygon.coordinates[0].length < 4) return null;
+  if (!polygon || !polygon.coordinates[0]) return null;
+  const ring = polygon.coordinates[0];
+  if (!isValidRing(ring) || ringSelfIntersects(ring)) return null;
   try {
     return area(polygonToFeature(polygon));
   } catch {
@@ -45,7 +122,9 @@ export function polygonAreaM2(polygon: GeoPolygon | null): number | null {
 }
 
 export function polygonCentroid(polygon: GeoPolygon | null): LatLng | null {
-  if (!polygon || polygon.coordinates[0].length < 4) return null;
+  if (!polygon || !polygon.coordinates[0]) return null;
+  const ring = polygon.coordinates[0];
+  if (!isValidRing(ring) || ringSelfIntersects(ring)) return null;
   try {
     const c = centroid(polygonToFeature(polygon));
     const [lng, lat] = c.geometry.coordinates;
@@ -56,7 +135,9 @@ export function polygonCentroid(polygon: GeoPolygon | null): LatLng | null {
 }
 
 export function isPointInPolygon(pointLL: LatLng, polygon: GeoPolygon | null): boolean {
-  if (!polygon || polygon.coordinates[0].length < 4) return false;
+  if (!isValidLatLng(pointLL) || !polygon || !polygon.coordinates[0]) return false;
+  const ring = polygon.coordinates[0];
+  if (!isValidRing(ring) || ringSelfIntersects(ring)) return false;
   try {
     return booleanPointInPolygon(point([pointLL.lng, pointLL.lat]), polygonToFeature(polygon));
   } catch {

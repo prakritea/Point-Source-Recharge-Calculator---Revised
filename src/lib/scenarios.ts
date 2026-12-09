@@ -59,10 +59,10 @@ function sanitizeScenario(value: unknown, index: number): ScenarioDefinition | n
 export function createEmptyScenarioSet(base?: ScenarioBase): ScenarioSet {
   const now = new Date().toISOString();
   const safeBase = base ?? {
-    specificYield: 0.0032,
-    netRiseM: 5,
-    apportionmentPct: 78,
-    areaInfluenceM2: 282600,
+    specificYield: 0,
+    netRiseM: 0,
+    apportionmentPct: 0,
+    areaInfluenceM2: 0,
   };
   const counts = [5, 10, 15, 20];
   const names = ['Existing condition', 'Scenario A', 'Scenario B', 'Scenario C'];

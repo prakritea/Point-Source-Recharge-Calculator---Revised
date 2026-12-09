@@ -371,6 +371,10 @@ export default function RainfallWorkspace({ onNavigateToMonitoring }: RainfallWo
   };
 
   const handleExport = async () => {
+    if (dataset.name.toLowerCase().includes('demonstration') || groundwater.source === 'sample') {
+      setStatus({ tone: 'error', text: 'Demonstration data cannot be exported for reporting. Replace it with project data.' });
+      return;
+    }
     if (dataset.entries.length === 0) {
       setStatus({ tone: 'error', text: 'Add rainfall data before exporting.' });
       return;

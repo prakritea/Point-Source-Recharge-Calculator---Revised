@@ -124,7 +124,7 @@ export default function ReferencePanel({
           {/* Point Source Recharge */}
           <div className="flex items-center justify-between pt-2">
             <div className="flex items-center text-sky-400 font-medium">
-              <span>Point Source Recharge (Q)</span>
+              <span>Est. storage change (Q)</span>
               <Tooltip content={TOOLTIPS.pointSourceRecharge} id="tooltip-summary-q" />
             </div>
             <span className="font-mono text-emerald-400 font-bold text-sm">

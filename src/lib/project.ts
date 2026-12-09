@@ -48,6 +48,7 @@ export interface ProjectSummary {
   categories: CategoryBreakdown[];
   maxStructureTotal: number;
   maxCategoryTotal: number;
+  warnings: string[];
 }
 
 export function computeProjectSummary(structures: ProjectStructure[]): ProjectSummary {
@@ -99,6 +100,27 @@ export function computeProjectSummary(structures: ProjectStructure[]): ProjectSu
     }))
     .sort((a, b) => b.total - a.total);
 
+  const warnings: string[] = [];
+  const duplicateGroups = new Map<string, { name: string; entries: number; total: number }>();
+  for (const structure of safeStructures) {
+    if (structure.count <= 0) continue;
+    const key = `${structure.category}|${structure.name.trim().toLowerCase()}`;
+    const entry = duplicateGroups.get(key) ?? { name: structure.name, entries: 0, total: 0 };
+    entry.entries += 1;
+    entry.total += structureTotal(structure);
+    duplicateGroups.set(key, entry);
+    if (!Number.isInteger(structure.count)) {
+      warnings.push(`"${structure.name}" has a fractional count (${structure.count}); confirm this is intentional.`);
+    }
+  }
+  for (const group of duplicateGroups.values()) {
+    if (group.entries > 1) {
+      warnings.push(
+        `"${group.name}" appears in ${group.entries} separate rows totalling ${group.total.toLocaleString(undefined, { maximumFractionDigits: 2 })} m³. Confirm these are distinct structures and do not overlap.`
+      );
+    }
+  }
+
   return {
     totalRecharge,
     totalStructures,
@@ -109,6 +131,7 @@ export function computeProjectSummary(structures: ProjectStructure[]): ProjectSu
     categories,
     maxStructureTotal: structureBreakdown.reduce((max, item) => Math.max(max, item.total), 0),
     maxCategoryTotal: categories.reduce((max, item) => Math.max(max, item.total), 0),
+    warnings,
   };
 }
 

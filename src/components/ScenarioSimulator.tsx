@@ -159,6 +159,10 @@ export default function ScenarioSimulator({ base }: ScenarioSimulatorProps) {
   };
 
   const handleExport = async () => {
+    if (set.name.toLowerCase().includes('demonstration')) {
+      setStatus({ tone: 'error', text: 'Demonstration data cannot be exported for reporting. Replace it with project scenarios.' });
+      return;
+    }
     try {
       await exportScenarioComparison(set);
       setStatus({ tone: 'ok', text: 'Scenario comparison workbook downloaded.' });

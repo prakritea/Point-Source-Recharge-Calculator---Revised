@@ -10,6 +10,11 @@ const STORAGE_KEY = 'gw-modflow-config-v1';
 
 const RAW_API_BASE = import.meta.env.VITE_API_URL;
 const API_BASE = (RAW_API_BASE ?? '').replace(/\/+$/, '');
+const API_KEY = import.meta.env.VITE_API_KEY?.trim();
+
+function apiHeaders(extra: Record<string, string> = {}): Record<string, string> {
+  return { ...(API_KEY ? { 'X-API-Key': API_KEY } : {}), ...extra };
+}
 
 export const MODFLOW_REQUIREMENTS = `numpy>=1.26
 scipy>=1.11
@@ -276,7 +281,7 @@ export async function checkModflowStatus(): Promise<ModflowStatus> {
   try {
     const response = await fetch(`${API_BASE}/api/modflow/status`, {
       signal: controller.signal,
-      headers: { Accept: 'application/json' },
+      headers: apiHeaders({ Accept: 'application/json' }),
     });
     if (!response.ok) {
       return offlineStatus(`Model API returned HTTP ${response.status}. Start it with npm run server.`);
@@ -299,7 +304,7 @@ export async function runModflowModel(config: ModflowConfig): Promise<ModflowRun
   try {
     const response = await fetch(`${API_BASE}/api/modflow/run`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+      headers: apiHeaders({ 'Content-Type': 'application/json', Accept: 'application/json' }),
       body: JSON.stringify(buildModflowPayload(config)),
       signal: controller.signal,
     });

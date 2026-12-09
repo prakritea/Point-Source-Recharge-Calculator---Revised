@@ -407,6 +407,10 @@ export default function MonitoringWorkspace({
   };
 
   const handleExport = async () => {
+    if (dataset.name.toLowerCase().includes('demonstration')) {
+      setStatus({ tone: 'error', text: 'Demonstration data cannot be exported for reporting. Replace it with project data.' });
+      return;
+    }
     if (dataset.wells.length === 0) {
       setStatus({ tone: 'error', text: 'Add at least one well before exporting.' });
       return;
@@ -431,8 +435,8 @@ export default function MonitoringWorkspace({
             Groundwater monitoring
           </h2>
           <p className="text-xs text-slate-500 mt-1 max-w-2xl">
-            Upload well readings, inspect hydrographs, compare seasons, test rainfall correlation, and
-            estimate recharge before and after construction.
+            Upload well readings, inspect hydrographs, compare seasons, test rainfall association, and
+            screen storage-change before/after construction. Results are indicative, not attribution.
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -615,6 +619,21 @@ export default function MonitoringWorkspace({
           <p className="text-[10px] text-slate-400 mt-2">Post-monsoon minus pre-monsoon</p>
         </div>
       </div>
+
+      {activeStats &&
+        (activeStats.duplicateDateCount > 0 ||
+          activeStats.possibleOutlierCount > 0 ||
+          activeStats.largeGapCount > 0) && (
+          <div className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-[11px] text-amber-800 flex items-start gap-2">
+            <AlertTriangle size={14} className="mt-0.5 shrink-0" />
+            <span>
+              Data-quality screening for {activeStats.well.name}: {activeStats.duplicateDateCount} date(s) with
+              duplicate readings; {activeStats.possibleOutlierCount} possible IQR outlier(s);{' '}
+              {activeStats.largeGapCount} gap(s) over 90 days (largest {activeStats.maxGapDays} days). Review and
+              document exclusions before interpretation.
+            </span>
+          </div>
+        )}
 
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-5 items-start">
         <div className="xl:col-span-8 space-y-5">
@@ -853,7 +872,7 @@ export default function MonitoringWorkspace({
                     <span className="flex items-start gap-1.5">
                       <AlertTriangle size={12} className="mt-0.5 shrink-0" />
                       Set a valid Specific Yield (Sy) and Area of Influence in the calculator to convert
-                      seasonal rise into recharge volume.
+                      seasonal rise into an indicative storage-change volume.
                     </span>
                     <button
                       type="button"

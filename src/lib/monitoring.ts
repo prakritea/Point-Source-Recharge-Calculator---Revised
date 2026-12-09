@@ -49,6 +49,25 @@ function mean(values: number[]): number | null {
   return values.reduce((sum, value) => sum + value, 0) / values.length;
 }
 
+function countIqrOutliers(values: number[]): number {
+  if (values.length < 8) return 0;
+  const sorted = [...values].sort((a, b) => a - b);
+  const quartile = (position: number) => {
+    const index = (sorted.length - 1) * position;
+    const lower = Math.floor(index);
+    const upper = Math.ceil(index);
+    if (lower === upper) return sorted[lower];
+    return sorted[lower] + (sorted[upper] - sorted[lower]) * (index - lower);
+  };
+  const q1 = quartile(0.25);
+  const q3 = quartile(0.75);
+  const iqr = q3 - q1;
+  if (!isFinite(iqr) || iqr === 0) return 0;
+  const lowerFence = q1 - 1.5 * iqr;
+  const upperFence = q3 + 1.5 * iqr;
+  return values.filter((value) => value < lowerFence || value > upperFence).length;
+}
+
 export function pearson(xs: number[], ys: number[]): number | null {
   if (xs.length < 3 || xs.length !== ys.length) return null;
   const mx = mean(xs);
@@ -75,6 +94,14 @@ function timeFromIso(iso: string): number {
 
 function monthKey(date: string): string {
   return date.slice(0, 7);
+}
+
+function previousMonthKey(date: string): string | null {
+  const year = Number(date.slice(0, 4));
+  const month = Number(date.slice(5, 7));
+  if (!Number.isFinite(year) || !Number.isFinite(month) || month < 1 || month > 12) return null;
+  const previous = new Date(Date.UTC(year, month - 2, 1));
+  return `${previous.getUTCFullYear()}-${String(previous.getUTCMonth() + 1).padStart(2, '0')}`;
 }
 
 const MONTH_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -450,23 +477,25 @@ export function computeRainfallCorrelation(
   const xs1: number[] = [];
   const ys1: number[] = [];
   const rainValues: number[] = [];
+  const byMonth = new Map(monthly.map((point) => [monthKey(point.date), point]));
 
-  for (let i = 0; i < monthly.length; i += 1) {
-    const point = monthly[i];
+  for (const point of monthly) {
     if (point.rainfall === null || point.rainfall === undefined || !isFinite(point.rainfall)) continue;
     rainValues.push(point.rainfall);
     xs0.push(point.rainfall);
     ys0.push(waterTableValue(kind, point.value));
-    if (i > 0) {
-      const previous = monthly[i - 1];
-      if (
-        previous.rainfall !== null &&
-        previous.rainfall !== undefined &&
-        isFinite(previous.rainfall)
-      ) {
-        xs1.push(previous.rainfall);
-        ys1.push(waterTableValue(kind, point.value));
-      }
+
+    const previousKey = previousMonthKey(point.date);
+    if (!previousKey) continue;
+    const previous = byMonth.get(previousKey);
+    if (
+      previous &&
+      previous.rainfall !== null &&
+      previous.rainfall !== undefined &&
+      isFinite(previous.rainfall)
+    ) {
+      xs1.push(previous.rainfall);
+      ys1.push(waterTableValue(kind, point.value));
     }
   }
 
@@ -489,6 +518,10 @@ export interface WellStats {
   min: number | null;
   max: number | null;
   avg: number | null;
+  duplicateDateCount: number;
+  possibleOutlierCount: number;
+  largeGapCount: number;
+  maxGapDays: number;
   trend: TrendResult;
   seasonal: SeasonalYear[];
   avgSeasonalRise: number | null;
@@ -512,7 +545,23 @@ export function computeWellStats(well: MonitoringWellSeries): WellStats {
   const amplitudes = seasonal
     .map((row) => row.amplitude)
     .filter((value): value is number => value !== null);
-  const values = readings.map((reading) => reading.value);
+  const values = readings.map((reading) => waterTableValue(well.measurementKind, reading.value));
+  const dateCounts = new Map<string, number>();
+  for (const reading of readings) {
+    dateCounts.set(reading.date, (dateCounts.get(reading.date) ?? 0) + 1);
+  }
+  const duplicateDateCount = [...dateCounts.values()].filter((count) => count > 1).length;
+  const possibleOutlierCount = countIqrOutliers(values);
+  let largeGapCount = 0;
+  let maxGapDays = 0;
+  for (let i = 1; i < readings.length; i += 1) {
+    const previous = Date.parse(`${readings[i - 1].date}T00:00:00Z`);
+    const current = Date.parse(`${readings[i].date}T00:00:00Z`);
+    if (!Number.isFinite(previous) || !Number.isFinite(current)) continue;
+    const gapDays = Math.round((current - previous) / 86_400_000);
+    if (gapDays > maxGapDays) maxGapDays = gapDays;
+    if (gapDays > 90) largeGapCount += 1;
+  }
 
   return {
     well,
@@ -523,6 +572,10 @@ export function computeWellStats(well: MonitoringWellSeries): WellStats {
     min: values.length > 0 ? Math.min(...values) : null,
     max: values.length > 0 ? Math.max(...values) : null,
     avg: mean(values),
+    duplicateDateCount,
+    possibleOutlierCount,
+    largeGapCount,
+    maxGapDays,
     trend,
     seasonal,
     avgSeasonalRise: mean(rises),
@@ -696,10 +749,11 @@ export function computeRainfallScatter(
   const values = monthly.map((point) => waterTableValue(well.measurementKind, point.value));
   const avg = mean(values);
   if (avg === null) return [];
+  const byMonth = new Map(monthly.map((point) => [monthKey(point.date), point]));
   const points: RainfallScatterPoint[] = [];
-  for (let i = 0; i < monthly.length; i += 1) {
-    const point = monthly[i];
-    const rainPoint = lag === 1 ? monthly[i - 1] : point;
+  for (const point of monthly) {
+    const previousKey = previousMonthKey(point.date);
+    const rainPoint = lag === 1 ? (previousKey ? byMonth.get(previousKey) : undefined) : point;
     if (!rainPoint) continue;
     if (
       rainPoint.rainfall === null ||

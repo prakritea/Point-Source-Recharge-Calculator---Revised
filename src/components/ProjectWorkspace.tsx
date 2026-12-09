@@ -176,6 +176,10 @@ export default function ProjectWorkspace() {
   };
 
   const handleExport = async () => {
+    if (project.name.toLowerCase().includes('demonstration')) {
+      setStatus({ tone: 'error', text: 'Demonstration data cannot be exported for reporting. Replace it with project data.' });
+      return;
+    }
     if (project.structures.length === 0) {
       setStatus({ tone: 'error', text: 'Add at least one structure before exporting.' });
       return;
@@ -352,6 +356,7 @@ export default function ProjectWorkspace() {
           <span className="text-[10px] font-bold uppercase tracking-widest text-slate-400">
             Largest contributor
           </span>
+
           {largest ? (
             <>
               <div className="flex items-center gap-1.5 mt-1">
@@ -370,6 +375,18 @@ export default function ProjectWorkspace() {
           )}
         </div>
       </div>
+
+      {summary.warnings.length > 0 && (
+        <div className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2.5 text-[11px] text-amber-800 space-y-1">
+          <span className="font-bold flex items-center gap-1.5">
+            <AlertTriangle size={13} />
+            Aggregation checks
+          </span>
+          {summary.warnings.map((warning) => (
+            <p key={warning}>{warning}</p>
+          ))}
+        </div>
+      )}
 
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-5 items-start">
         <div className="xl:col-span-8 space-y-5">
