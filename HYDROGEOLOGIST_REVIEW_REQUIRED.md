@@ -23,10 +23,14 @@ This document lists the scientific and regulatory decisions that cannot be resol
 | H-09 | Monitoring trend/seasonality | Descriptive statistics | Approve statistical methods, minimum record length, and significance thresholds | OPEN |
 | H-10 | Rainfall correlation | Lagged correlation screening | Approve method and warn against causal interpretation | OPEN |
 | H-11 | Before/after comparison | Year-based screening | Approve confounder treatment, control wells, rainfall adjustment, and attribution limits | OPEN |
-| H-12 | Multi-structure totals | Sum of user-entered values, marked provisional until overlap review is recorded | Define overlap, interaction, and double-counting rules | OPEN |
+| H-12 | Multi-structure totals | Sum of user-entered values, marked provisional until overlap review is recorded; geometric overlap auto-detected when influence polygons are attached (volumes not auto-adjusted) | Define overlap, interaction, and double-counting rules, including how overlapping area maps to volume | OPEN |
 | H-13 | CGWB reference values | Labelled indicative/unverified; custom and low/base/high site-specific range modes available | Verify publications and usage rights; approve or remove | OPEN |
 | H-14 | MODFLOW use | UI displays `Local setup required`; hosted API unavailable and no benchmark passed | Approve local setup, benchmark, calibration, boundary conditions, convergence, and mass balance | OPEN |
 | H-15 | Report wording | Partly revised | Approve final wording for professional reports | OPEN |
+| H-16 | Rainfall-event validation | One-event module reconciles inflow, meter, overflow, bore entry and Sy-based storage change separately; never auto-validates; downloadable report | Approve the water-balance method, required field records, runoff/contribution assumptions, and whether any event may be called "validated" | OPEN |
+| H-17 | Hydrograph comparison | Nearby vs control pre/post rise with rainfall/pumping overlays; flags stated as association, not causation | Approve attribution logic, window lengths, confounder treatment (pumping, barometric, tidal), and reporting language | OPEN |
+| H-18 | Overlap attribution rule | Combined and pairwise overlap area displayed; volumes never auto-adjusted; hydrogeologist review record persisted | Approve whether/how overlapping influence areas reduce or apportion recharge, and how to handle 3+ coincident areas | OPEN |
+| H-19 | Event vs storage change relationship | Metered bore entry and Sy-based storage change reported separately and never assumed equal | Approve how bore entry should be reconciled with groundwater response for reporting | OPEN |
 
 ## 3. Mandatory disclosure language
 
@@ -48,7 +52,7 @@ Until approved, reports must include:
 - [ ] Uncertainty/sensitivity addressed.
 - [ ] Monitoring and rainfall methods reviewed.
 - [ ] Before/after comparison confounders reviewed.
-- [ ] Multi-structure overlap/double-counting reviewed; project total no longer treated as provisional.
+- [ ] Multi-structure overlap/double-counting reviewed (geometric overlaps flagged by the tool); project total no longer treated as provisional.
 - [ ] Recharge-bore/PRB event reconciliation kept separate from the storage-change total.
 - [ ] CGWB/reference values verified or removed.
 - [ ] MODFLOW claims match actual engine and calibration state.

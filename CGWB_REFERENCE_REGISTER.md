@@ -73,3 +73,11 @@ until verification is complete.
 ## 6. Current conclusion
 
 The calculator’s arithmetic can be tested independently, but its built-in formation reference values are **not yet traceable**. They must remain labelled unverified until the register above is completed.
+
+## 7. Worksheet status — 2026-12-10
+
+`docs/templates/cgwb_verification_worksheet.csv` has been pre-populated with all 13 bundled formation values. Every row is
+marked `UNVERIFIED` with `approved_for_project_use = No` and blank source fields. No CGWB title, year, table, page or URL
+was verified or invented. See `docs/CGWB_REFERENCE_VERIFICATION.md` for the verification procedure.
+
+**Status:** PENDING PRIMARY-SOURCE VERIFICATION.

@@ -190,12 +190,23 @@ export interface ProjectStructure {
   category: StructureCategoryId;
   count: number;
   rechargePerStructure: number; // cubic metres (m³)
+  influencePolygon?: GeoPolygon | null; // optional mapped influence area (WGS 84)
+}
+
+export type HydrogeologistReviewStatus = 'pending' | 'reviewed' | 'approved' | 'not_required';
+
+export interface HydrogeologistReview {
+  reviewer: string; // name / affiliation of the reviewing hydrogeologist
+  date: string; // ISO date YYYY-MM-DD
+  status: HydrogeologistReviewStatus;
+  notes?: string;
 }
 
 export interface StructureProject {
   id: string;
   name: string;
   structures: ProjectStructure[];
+  review?: HydrogeologistReview | null; // records review; never auto-adjusts volumes
   createdAt: string;
   updatedAt: string;
 }

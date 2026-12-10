@@ -1,10 +1,16 @@
 import type {
+  GeoPolygon,
   ProjectStructure,
   StructureCategory,
   StructureCategoryId,
   StructureProject,
 } from '../types';
 import { STRUCTURE_CATEGORIES } from '../types';
+import {
+  parseGeoPolygonInput,
+  polygonAreaM2,
+  polygonIntersectionAreaM2,
+} from './geo';
 
 const STORAGE_KEY = 'gw-recharge-project-v1';
 
@@ -38,6 +44,20 @@ export interface CategoryBreakdown {
   averagePerStructure: number;
 }
 
+export interface StructureGeometryInfo {
+  id: string;
+  name: string;
+  areaM2: number | null;
+}
+
+export interface StructureOverlap {
+  structureAId: string;
+  structureAName: string;
+  structureBId: string;
+  structureBName: string;
+  overlapAreaM2: number;
+}
+
 export interface ProjectSummary {
   totalRecharge: number;
   totalStructures: number;
@@ -49,6 +69,14 @@ export interface ProjectSummary {
   maxStructureTotal: number;
   maxCategoryTotal: number;
   warnings: string[];
+  structuresWithGeometry: number;
+  unmappedStructures: number;
+  combinedMappedAreaM2: number;
+  overlappingAreaM2: number;
+  potentialDoubleCountAreaM2: number;
+  geometry: StructureGeometryInfo[];
+  overlaps: StructureOverlap[];
+  overlapDetected: boolean;
 }
 
 export function computeProjectSummary(structures: ProjectStructure[]): ProjectSummary {
@@ -121,6 +149,53 @@ export function computeProjectSummary(structures: ProjectStructure[]): ProjectSu
     }
   }
 
+  const geometry: StructureGeometryInfo[] = safeStructures.map((structure) => ({
+    id: structure.id,
+    name: structure.name,
+    areaM2: polygonAreaM2(structure.influencePolygon ?? null),
+  }));
+  const withGeometry = safeStructures
+    .map((structure, index) => ({
+      structure,
+      polygon: structure.influencePolygon ?? null,
+      areaM2: geometry[index].areaM2,
+    }))
+    .filter((entry) => entry.polygon && entry.areaM2 !== null && entry.areaM2 > 0);
+
+  const overlaps: StructureOverlap[] = [];
+  for (let i = 0; i < withGeometry.length; i += 1) {
+    for (let j = i + 1; j < withGeometry.length; j += 1) {
+      const a = withGeometry[i];
+      const b = withGeometry[j];
+      const overlapAreaM2 = polygonIntersectionAreaM2(a.polygon, b.polygon);
+      if (overlapAreaM2 <= 0) continue;
+      const smallerArea = Math.min(a.areaM2 ?? 0, b.areaM2 ?? 0);
+      // Ignore sub-metre slivers; flag meaningful geometric overlap only.
+      if (overlapAreaM2 < 1 || (smallerArea > 0 && overlapAreaM2 / smallerArea < 0.001)) continue;
+      overlaps.push({
+        structureAId: a.structure.id,
+        structureAName: a.structure.name,
+        structureBId: b.structure.id,
+        structureBName: b.structure.name,
+        overlapAreaM2,
+      });
+      warnings.push(
+        `Influence areas for "${a.structure.name}" and "${b.structure.name}" overlap by approximately ${overlapAreaM2.toLocaleString(undefined, { maximumFractionDigits: 0 })} m². Volumes are not auto-adjusted; review overlap and double-counting before reporting.`
+      );
+    }
+  }
+
+  const combinedMappedAreaM2 = withGeometry.reduce((sum, entry) => sum + (entry.areaM2 ?? 0), 0);
+  const overlappingAreaM2 = overlaps.reduce((sum, entry) => sum + entry.overlapAreaM2, 0);
+
+  // Pairwise overlap sums can double count where three or more influence areas
+  // coincide. Flag that instead of silently converting overlap into a volume.
+  if (overlaps.length > 1) {
+    warnings.push(
+      'Multiple influence-area overlaps were detected. The summed overlap area is a screening indicator only; where three or more areas coincide the pairwise sum can exceed the true union, so do not convert it to a volume without an approved attribution method.'
+    );
+  }
+
   return {
     totalRecharge,
     totalStructures,
@@ -132,6 +207,14 @@ export function computeProjectSummary(structures: ProjectStructure[]): ProjectSu
     maxStructureTotal: structureBreakdown.reduce((max, item) => Math.max(max, item.total), 0),
     maxCategoryTotal: categories.reduce((max, item) => Math.max(max, item.total), 0),
     warnings,
+    structuresWithGeometry: withGeometry.length,
+    unmappedStructures: safeStructures.length - withGeometry.length,
+    combinedMappedAreaM2,
+    overlappingAreaM2,
+    potentialDoubleCountAreaM2: overlappingAreaM2,
+    geometry,
+    overlaps,
+    overlapDetected: overlaps.length > 0,
   };
 }
 
@@ -201,7 +284,32 @@ function sanitizeStructure(value: unknown): ProjectStructure | null {
     category,
     count,
     rechargePerStructure,
+    influencePolygon: sanitizeInfluencePolygon(raw.influencePolygon),
   };
+}
+
+function sanitizeReview(value: unknown): import('../types').HydrogeologistReview | null {
+  if (!value || typeof value !== 'object') return null;
+  const raw = value as Partial<import('../types').HydrogeologistReview>;
+  const statuses = ['pending', 'reviewed', 'approved', 'not_required'];
+  const status = statuses.includes(String(raw.status))
+    ? (raw.status as import('../types').HydrogeologistReviewStatus)
+    : 'pending';
+  return {
+    reviewer: typeof raw.reviewer === 'string' ? raw.reviewer.trim() : '',
+    date: typeof raw.date === 'string' ? raw.date : '',
+    status,
+    notes: typeof raw.notes === 'string' ? raw.notes : '',
+  };
+}
+
+function sanitizeInfluencePolygon(value: unknown): GeoPolygon | null {
+  if (!value) return null;
+  try {
+    return parseGeoPolygonInput(JSON.stringify(value)).polygon;
+  } catch {
+    return null;
+  }
 }
 
 export function loadLocalProject(): StructureProject | null {
@@ -218,6 +326,7 @@ export function loadLocalProject(): StructureProject | null {
       id: typeof parsed.id === 'string' && parsed.id ? parsed.id : newProjectId(),
       name: typeof parsed.name === 'string' && parsed.name.trim() ? parsed.name.trim() : 'Untitled Recharge Project',
       structures,
+      review: sanitizeReview((parsed as Partial<StructureProject>).review),
       createdAt: typeof parsed.createdAt === 'string' ? parsed.createdAt : now,
       updatedAt: typeof parsed.updatedAt === 'string' ? parsed.updatedAt : now,
     };

@@ -73,6 +73,7 @@ Source: `src/lib/project.ts`, `src/types.ts`
 | `structure.category` | `StructureCategoryId` | enum | Recharge shaft, check dam, percolation tank, etc. |
 | `structure.count` | number | count | Number of structures |
 | `structure.rechargePerStructure` | number | m³/structure/year | User-supplied or imported estimate; not formula-derived by the project module |
+| `structure.influencePolygon` | `GeoPolygon` \| null | WGS 84 GeoJSON polygon (optional) | Used only for geometric overlap detection; not used to compute volume |
 | `project.createdAt` / `updatedAt` | string | ISO timestamp | Client timestamps |
 
 Project total:
@@ -81,7 +82,7 @@ Project total:
 Total = Σ (count × rechargePerStructure)
 ```
 
-No automatic overlap/double-count detection is implemented.
+Structures may optionally carry an `influencePolygon` (WGS 84 GeoJSON). When two structures both have valid polygons, geometric overlap area is computed with Turf and flagged with a warning. Overlap detection does **not** auto-adjust volumes; the reported total stays provisional until a reviewer resolves double-counting.
 
 ### `RechargeSite`
 Source: `src/types.ts`, `src/lib/geo.ts`

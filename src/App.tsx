@@ -21,7 +21,9 @@ import {
   Activity,
   CloudRain,
   FlaskConical,
-  Droplets
+  Droplets,
+  ClipboardCheck,
+  LineChart
 } from 'lucide-react';
 import { FORMATIONS, TOOLTIPS, GeologicalFormation } from './types';
 import Tooltip from './components/Tooltip';
@@ -34,6 +36,8 @@ import MonitoringWorkspace from './components/MonitoringWorkspace';
 import RainfallWorkspace from './components/RainfallWorkspace';
 import ModelLabWorkspace from './components/ModelLabWorkspace';
 import PrbEventWorkspace from './components/PrbEventWorkspace';
+import RainfallEventValidation from './components/RainfallEventValidation';
+import HydrographComparison from './components/HydrographComparison';
 import { apportionedRiseM, calculateStorageChangeM3 } from './lib/recharge';
 
 export default function App() {
@@ -60,7 +64,7 @@ export default function App() {
 
   // Workspace view
   const [activeView, setActiveView] = useState<
-    'calculator' | 'map' | 'project' | 'monitoring' | 'rainfall' | 'prb' | 'lab'
+    'calculator' | 'map' | 'project' | 'monitoring' | 'rainfall' | 'prb' | 'event' | 'hydrograph' | 'lab'
   >('calculator');
 
   const workspaceViews = [
@@ -70,6 +74,8 @@ export default function App() {
     { id: 'monitoring', label: 'Monitoring', Icon: Activity },
     { id: 'rainfall', label: 'Rainfall', Icon: CloudRain },
     { id: 'prb', label: 'PRB Event', Icon: Droplets },
+    { id: 'event', label: 'Event Validation', Icon: ClipboardCheck },
+    { id: 'hydrograph', label: 'Hydrograph', Icon: LineChart },
     { id: 'lab', label: 'Model Lab', Icon: FlaskConical },
   ] as const;
 
@@ -473,6 +479,10 @@ export default function App() {
           <RainfallWorkspace onNavigateToMonitoring={() => setActiveView('monitoring')} />
         ) : activeView === 'prb' ? (
           <PrbEventWorkspace />
+        ) : activeView === 'event' ? (
+          <RainfallEventValidation />
+        ) : activeView === 'hydrograph' ? (
+          <HydrographComparison />
         ) : activeView === 'lab' ? (
           <ModelLabWorkspace
             base={{

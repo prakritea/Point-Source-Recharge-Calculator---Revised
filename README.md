@@ -53,4 +53,16 @@ npm run server  # optional Express/PostGIS + MODFLOW bridge
 
 ## Production status
 
-Not production-ready. Key remaining items include hydrogeological validation, verified CGWB/reference sources, user/role/project isolation, backup/migration procedures, full GIS overlap/CRS checks, MODFLOW convergence/mass-balance validation, and broader automated tests.
+Not production-ready. Key remaining items include hydrogeological validation, verified CGWB/reference sources, user/role/project isolation, backup/migration procedures, CRS enforcement/provenance, an overlap-to-volume double-counting rule, MODFLOW convergence/mass-balance validation and a passed MODFLOW 6 benchmark, and broader automated tests. Geometric overlap detection is available when structures carry influence polygons.
+
+## Modules added — 2026-12-10
+
+| Module | Location | Status |
+|---|---|---|
+| Rainfall-event validation + report | `Event Validation` tab; `src/lib/rainfallEvent.ts`; `src/components/RainfallEventValidation.tsx` | Implemented; arithmetic tested; field validation PENDING |
+| Hydrograph comparison (nearby/control + rainfall/pumping) | `Hydrograph` tab; `src/lib/hydrograph.ts`; `src/components/HydrographComparison.tsx` | Implemented; arithmetic tested; causation PENDING |
+| Combined/overlap area metrics + hydrogeologist review record | `src/lib/project.ts`; `ProjectWorkspace.tsx` | Detection implemented; volumes never auto-adjusted; overlap rule PENDING |
+| Pre-populated CGWB verification worksheet | `docs/templates/cgwb_verification_worksheet.csv` | Prepared; **all values UNVERIFIED** |
+| MODFLOW benchmark evidence | `scripts/modflow-benchmark.mjs`; `scripts/backups/modflow_benchmark_evidence.json` | **NOT RUN** (FloPy/modflow6 absent) |
+
+See `START-HERE.md` and the module docs under `docs/` for scope and limitations.

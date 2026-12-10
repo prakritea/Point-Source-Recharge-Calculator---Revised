@@ -15,9 +15,15 @@ import {
   Upload,
   X,
 } from 'lucide-react';
-import type { ProjectStructure, StructureCategoryId, StructureProject } from '../types';
+import type {
+  HydrogeologistReviewStatus,
+  ProjectStructure,
+  StructureCategoryId,
+  StructureProject,
+} from '../types';
 import { STRUCTURE_CATEGORIES } from '../types';
 import RechargeBoreCapacity from './RechargeBoreCapacity';
+import { formatArea, parseGeoPolygonInput } from '../lib/geo';
 import {
   categoryColor,
   categoryLabel,
@@ -58,6 +64,9 @@ export default function ProjectWorkspace({ storageChangeM3 = null }: ProjectWork
   const [status, setStatus] = useState<StatusMessage | null>(null);
   const [busy, setBusy] = useState(false);
   const [overlapReviewed, setOverlapReviewed] = useState(false);
+  const [geometryStructureId, setGeometryStructureId] = useState('');
+  const [geometryText, setGeometryText] = useState('');
+  const [geometryError, setGeometryError] = useState<string | null>(null);
 
   const summary = useMemo(() => computeProjectSummary(project.structures), [project.structures]);
 
@@ -68,6 +77,20 @@ export default function ProjectWorkspace({ storageChangeM3 = null }: ProjectWork
 
   const updateProject = (updater: (prev: StructureProject) => StructureProject) => {
     setProject((prev) => ({ ...updater(prev), updatedAt: new Date().toISOString() }));
+  };
+
+  const updateReview = (patch: Partial<NonNullable<StructureProject['review']>>) => {
+    updateProject((prev) => ({
+      ...prev,
+      review: {
+        reviewer: '',
+        date: '',
+        status: 'pending',
+        notes: '',
+        ...(prev.review ?? {}),
+        ...patch,
+      },
+    }));
   };
 
   const updateStructure = (id: string, patch: Partial<ProjectStructure>) => {
@@ -84,6 +107,32 @@ export default function ProjectWorkspace({ storageChangeM3 = null }: ProjectWork
       ...prev,
       structures: prev.structures.filter((structure) => structure.id !== id),
     }));
+    if (geometryStructureId === id) {
+      setGeometryStructureId('');
+      setGeometryText('');
+      setGeometryError(null);
+    }
+  };
+
+  const handleAttachGeometry = () => {
+    if (!geometryStructureId) {
+      setGeometryError('Select a structure first.');
+      return;
+    }
+    const parsed = parseGeoPolygonInput(geometryText);
+    if (!parsed.polygon) {
+      setGeometryError(parsed.error ?? 'Could not read the polygon.');
+      return;
+    }
+    updateStructure(geometryStructureId, { influencePolygon: parsed.polygon });
+    setGeometryError(null);
+    setGeometryText('');
+    setStatus({ tone: 'ok', text: 'Influence-area geometry attached. Overlap check updated.' });
+  };
+
+  const handleRemoveGeometry = (id: string) => {
+    updateStructure(id, { influencePolygon: null });
+    setStatus({ tone: 'info', text: 'Influence-area geometry removed.' });
   };
 
   const handleAddStructure = () => {
@@ -221,6 +270,25 @@ export default function ProjectWorkspace({ storageChangeM3 = null }: ProjectWork
 
   const largest = structureComparison[0] ?? null;
 
+  const reviewRecorded = project.review?.status === 'approved' || project.review?.status === 'reviewed';
+  const badgeTone = summary.overlapDetected && !overlapReviewed && !reviewRecorded
+    ? 'red'
+    : overlapReviewed || reviewRecorded
+      ? 'emerald'
+      : 'amber';
+  const badgeClasses =
+    badgeTone === 'red'
+      ? 'border-red-400/40 bg-red-400/10 text-red-200'
+      : badgeTone === 'emerald'
+        ? 'border-emerald-400/40 bg-emerald-400/10 text-emerald-200'
+        : 'border-amber-400/40 bg-amber-400/10 text-amber-200';
+  const badgeLabel =
+    badgeTone === 'red'
+      ? 'Overlap detected — review'
+      : badgeTone === 'emerald'
+        ? 'Overlap review recorded'
+        : 'Provisional';
+
   return (
     <div className="space-y-5">
       <div className="flex flex-col md:flex-row md:items-start justify-between gap-3">
@@ -245,7 +313,7 @@ export default function ProjectWorkspace({ storageChangeM3 = null }: ProjectWork
             <span>(Count × indicative storage change per structure)</span>
           </div>
           <p className="text-[10px] text-amber-700">
-            No sample values are loaded by default. Project totals are <strong>PROVISIONAL</strong>: influence-area overlap and double-counting are not auto-detected. Identify and resolve overlaps before reporting.
+            No sample values are loaded by default. Project totals are <strong>PROVISIONAL</strong>. Attach influence polygons to auto-check geometric overlap; detected overlaps are flagged for review and volumes are not auto-adjusted.
           </p>
         </div>
 
@@ -319,11 +387,184 @@ export default function ProjectWorkspace({ storageChangeM3 = null }: ProjectWork
             className="mt-0.5 accent-indigo-600"
           />
           <span>
-            I have reviewed influence-area overlap and double-counting for these structures. This records a
-            user review; the tool does not auto-detect geometric overlap.
+            I have reviewed influence-area overlap and double-counting for these structures, including any
+            geometric overlaps flagged below. This records a user review; it does not adjust the reported volumes.
           </span>
         </label>
+
+        <div className="mt-3 rounded-lg border border-slate-200 bg-slate-50 p-3 space-y-2">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[10px] font-bold uppercase tracking-widest text-slate-500">
+              Hydrogeologist review record
+            </span>
+            <span className="text-[10px] text-slate-400">records review only — never auto-adjusts volumes</span>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+            <label className="block space-y-1">
+              <span className="text-[10px] font-semibold text-slate-500">Reviewer</span>
+              <input
+                type="text"
+                value={project.review?.reviewer ?? ''}
+                onChange={(e) => updateReview({ reviewer: e.target.value })}
+                placeholder="Name / affiliation"
+                className="w-full px-2.5 py-1.5 text-xs bg-white border border-slate-200 rounded-lg focus:outline-none focus:border-indigo-500"
+              />
+            </label>
+            <label className="block space-y-1">
+              <span className="text-[10px] font-semibold text-slate-500">Date</span>
+              <input
+                type="date"
+                value={project.review?.date ?? ''}
+                onChange={(e) => updateReview({ date: e.target.value })}
+                className="w-full px-2.5 py-1.5 text-xs bg-white border border-slate-200 rounded-lg focus:outline-none focus:border-indigo-500"
+              />
+            </label>
+            <label className="block space-y-1">
+              <span className="text-[10px] font-semibold text-slate-500">Status</span>
+              <select
+                value={project.review?.status ?? 'pending'}
+                onChange={(e) => updateReview({ status: e.target.value as HydrogeologistReviewStatus })}
+                className="w-full px-2.5 py-1.5 text-xs bg-white border border-slate-200 rounded-lg focus:outline-none focus:border-indigo-500 cursor-pointer"
+              >
+                <option value="pending">Pending</option>
+                <option value="reviewed">Reviewed</option>
+                <option value="approved">Approved</option>
+                <option value="not_required">Not required</option>
+              </select>
+            </label>
+          </div>
+          <label className="block space-y-1">
+            <span className="text-[10px] font-semibold text-slate-500">Notes</span>
+            <textarea
+              value={project.review?.notes ?? ''}
+              onChange={(e) => updateReview({ notes: e.target.value })}
+              rows={2}
+              placeholder="Attribution method, accepted assumptions, conditions of approval..."
+              className="w-full px-2.5 py-1.5 text-xs bg-white border border-slate-200 rounded-lg focus:outline-none focus:border-indigo-500"
+            />
+          </label>
+        </div>
       </div>
+
+      <details className="bg-white border border-slate-200 rounded-2xl p-4 shadow-xs">
+        <summary className="cursor-pointer text-xs font-bold text-slate-700 flex items-center gap-2">
+          <AlertTriangle size={14} className="text-indigo-500" />
+          Influence-area geometry &amp; overlap check (optional)
+        </summary>
+        <div className="mt-3 space-y-3">
+          <p className="text-[10px] text-slate-500 leading-relaxed">
+            Attach a WGS 84 GeoJSON Polygon to a structure to auto-check geometric overlap between influence
+            areas. Detected overlaps are flagged for review; volumes are never auto-adjusted because the
+            attribution rule requires hydrogeological validation.
+          </p>
+
+          {summary.structuresWithGeometry > 0 && (
+            <div className="space-y-1">
+              {summary.geometry
+                .filter((item) => item.areaM2 !== null)
+                .map((item) => (
+                  <div key={item.id} className="flex items-center justify-between gap-2 text-[11px]">
+                    <span className="flex items-center gap-1.5 text-slate-600 truncate">
+                      <span className="w-2 h-2 rounded-full bg-indigo-400 shrink-0" />
+                      {item.name}
+                    </span>
+                    <span className="flex items-center gap-2 shrink-0">
+                      <span className="font-mono text-slate-500">{formatArea(item.areaM2)}</span>
+                      <button
+                        type="button"
+                        onClick={() => handleRemoveGeometry(item.id)}
+                        className="text-slate-400 hover:text-red-600 transition-colors cursor-pointer"
+                        aria-label={`Remove influence area for ${item.name}`}
+                      >
+                        <Trash2 size={12} />
+                      </button>
+                    </span>
+                  </div>
+                ))}
+            </div>
+          )}
+
+          {summary.structuresWithGeometry > 0 && (
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-[10px]">
+              <div className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-2">
+                <span className="block uppercase tracking-wider text-slate-400 font-bold">Mapped structures</span>
+                <span className="font-mono text-slate-700">{summary.structuresWithGeometry} / {project.structures.length}</span>
+              </div>
+              <div className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-2">
+                <span className="block uppercase tracking-wider text-slate-400 font-bold">Mapped area (sum)</span>
+                <span className="font-mono text-slate-700">{formatArea(summary.combinedMappedAreaM2)}</span>
+              </div>
+              <div className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-2">
+                <span className="block uppercase tracking-wider text-slate-400 font-bold">Unmapped</span>
+                <span className="font-mono text-slate-700">{summary.unmappedStructures}</span>
+              </div>
+              <div className={`rounded-lg border px-2.5 py-2 ${summary.overlapDetected ? 'border-red-200 bg-red-50' : 'border-slate-200 bg-slate-50'}`}>
+                <span className="block uppercase tracking-wider text-slate-400 font-bold">Overlap (pairwise)</span>
+                <span className={`font-mono ${summary.overlapDetected ? 'text-red-700' : 'text-slate-700'}`}>
+                  {summary.overlapDetected ? formatArea(summary.overlappingAreaM2) : 'none detected'}
+                </span>
+              </div>
+            </div>
+          )}
+
+          {summary.overlapDetected && (
+            <div className="rounded-lg border border-red-200 bg-red-50 px-2.5 py-2 text-[10px] text-red-700 space-y-0.5">
+              <span className="font-bold flex items-center gap-1.5">
+                <AlertTriangle size={12} />
+                Geometric overlap detected
+              </span>
+              {summary.overlaps.map((overlap) => (
+                <p key={`${overlap.structureAId}-${overlap.structureBId}`}>
+                  {overlap.structureAName} ↔ {overlap.structureBName}: {formatArea(overlap.overlapAreaM2)} overlap
+                </p>
+              ))}
+            </div>
+          )}
+
+          {project.structures.length === 0 ? (
+            <p className="text-[10px] text-slate-400">Add a structure before attaching an influence area.</p>
+          ) : (
+            <>
+              <select
+                value={geometryStructureId}
+                onChange={(e) => {
+                  setGeometryStructureId(e.target.value);
+                  setGeometryError(null);
+                }}
+                className="w-full px-2.5 py-2 text-xs bg-white border border-slate-200 rounded-lg focus:outline-none focus:border-indigo-500 cursor-pointer"
+              >
+                <option value="">Select structure…</option>
+                {project.structures.map((structure) => (
+                  <option key={structure.id} value={structure.id}>
+                    {structure.name}
+                    {structure.influencePolygon ? ' (replace area)' : ''}
+                  </option>
+                ))}
+              </select>
+              <textarea
+                value={geometryText}
+                onChange={(e) => {
+                  setGeometryText(e.target.value);
+                  setGeometryError(null);
+                }}
+                placeholder='{"type":"Polygon","coordinates":[[[77.10,28.50],[77.11,28.50],[77.11,28.51],[77.10,28.51],[77.10,28.50]]]}'
+                className="w-full h-24 px-2.5 py-2 text-[10px] font-mono bg-white border border-slate-200 rounded-lg focus:outline-none focus:border-indigo-500 resize-y"
+              />
+              {geometryError && <p className="text-[10px] text-red-600">{geometryError}</p>}
+              <div className="flex justify-end">
+                <button
+                  type="button"
+                  onClick={handleAttachGeometry}
+                  disabled={!geometryStructureId || !geometryText.trim()}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-[11px] font-bold rounded-lg bg-indigo-600 text-white hover:bg-indigo-700 transition-colors disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+                >
+                  Attach / replace area
+                </button>
+              </div>
+            </>
+          )}
+        </div>
+      </details>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3">
         <div className="bg-brand-navy text-white rounded-2xl p-4 sm:col-span-2 xl:col-span-1">
@@ -340,13 +581,9 @@ export default function ProjectWorkspace({ storageChangeM3 = null }: ProjectWork
             <div>≈ {formatNumber(summary.litres, 0)} litres</div>
             <div>≈ {formatNumber(summary.millionLitres, 4)} ML</div>
           </div>
-          <span className={`mt-2 inline-flex items-center gap-1 rounded border px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider ${
-            overlapReviewed
-              ? 'border-emerald-400/40 bg-emerald-400/10 text-emerald-200'
-              : 'border-amber-400/40 bg-amber-400/10 text-amber-200'
-          }`}>
-            {overlapReviewed ? <CheckCircle2 size={9} /> : <AlertTriangle size={9} />}
-            {overlapReviewed ? 'Overlap review recorded' : 'Provisional'}
+          <span className={`mt-2 inline-flex items-center gap-1 rounded border px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider ${badgeClasses}`}>
+            {badgeTone === 'emerald' ? <CheckCircle2 size={9} /> : <AlertTriangle size={9} />}
+            {badgeLabel}
           </span>
         </div>
 

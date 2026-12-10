@@ -16,8 +16,8 @@
 5. **No project isolation / no authentication / no real backup-migration system.** Backend is optional Express API with no auth/CORS `*` default (`server/index.ts:22-31`), global “latest site” read (`server/index.ts:219-235`), full-replace PUT (`server/index.ts:302-337`), no user/tenant model (`db/schema.sql`). Frontend stores separate silos in localStorage under fixed keys (`src/lib/storage.ts:3`, `src/lib/monitoring.ts:9`, `src/lib/rainfall.ts:18`, `src/lib/project.ts:9`, `src/lib/scenarios.ts:3`, `src/lib/aquifer.ts:3`, `src/lib/modflow.ts:9`).
 6. **MODFLOW integration is real as a local Python bridge but not a calibrated/validated numerical model workflow.** Backend spawns `scripts/modflow_model.py` (`server/index.ts:34-87,430-472`). Python runs MODFLOW 6 via FloPy only when flopy+modflow6 executable exist; otherwise falls back to a NumPy/SciPy linearized finite-difference preview solver. No mass-balance discrepancy/convergence metrics reported; preview explicitly warns “screening preview, not calibrated MODFLOW 6” (`scripts/modflow_model.py:2-10,215-331,333-469`).
 7. **Monitoring/rainfall analysis has methodological defects.** Datum mixing (raw min/max/avg vs converted trend/seasonal), array-adjacent lag vs calendar lag inconsistency, no duplicate/outlier/observation-quality flags, silent storage failures, sample auto-persist, and rainfall cross-writes monitoring storage on import (`src/lib/monitoring.ts:296-476,499-532,725-733,1101-1106`, `src/lib/rainfall.ts:540-661,905-910,1026-1029`, `src/components/RainfallWorkspace.tsx:418-457`).
-8. **GIS validation is partial.** Geodesic area uses Turf (`src/lib/geo.ts:33-39`) but invalid geometries fail silently to `null/false`; no self-intersection/CRS/overlap validation; only one polygon; GeoJSON import takes first polygon and appends duplicate wells (`src/components/MappingWorkspace.tsx:307-370`). Coordinates not validated for project-specific provenance.
-9. **Multi-structure totals can double-count.** Project totals sum `count * rechargePerStructure` with no overlap/interaction/dedupe handling (`src/lib/project.ts:46-117,394-433`). Standard structure capacities in sample/template are illustrative hardcoded values (`src/lib/project.ts:126-164,448-463`).
+8. **GIS validation is partial.** Geodesic area uses Turf (`src/lib/geo.ts`); invalid rings and self-intersecting polygons are now rejected, and project structures may carry an optional influence polygon. CRS is documented as WGS 84 but not enforced/provenanced; only single-ring polygons are supported; GeoJSON import takes the first polygon and appends duplicate wells.
+9. **Multi-structure totals can double-count.** Project totals still sum `count * rechargePerStructure`. Pairwise geometric overlap is now detected and flagged when structures carry influence polygons (`src/lib/project.ts`), but volumes are not auto-adjusted and the overlap-to-volume rule is unresolved. Standard structure capacities in sample/template are illustrative hardcoded values.
 10. **No automated tests exist.** No test script/framework configured (`package.json` scripts: dev/build/lint only).
 
 ## 2. Architecture and module inventory
@@ -93,7 +93,7 @@
 - **Cross-module side effect:** importing wells in Rainfall workspace writes to monitoring localStorage (`src/components/RainfallWorkspace.tsx:446`).
 - **Before/after attribution:** uses year-only comparison and excludes construction year (`src/lib/monitoring.ts:633-654`); no rainfall/control/confounder handling; result can be misread as causation.
 - **GIS geometry:** `polygonAreaM2`/`isPointInPolygon` now reject invalid rings and self-intersecting polygons (`src/lib/geo.ts`); import keeps first valid polygon and appends wells (`src/components/MappingWorkspace.tsx`).
-- **Project aggregation:** sums all rows; duplicate-name/category rows and fractional counts are now warned, but geometric overlap/double-count protection still requires spatial linkage (`src/lib/project.ts`).
+- **Project aggregation:** sums all rows; duplicate-name/category rows and fractional counts are warned, and geometric overlap is now detected when structures carry an optional influence polygon (volumes not auto-adjusted) (`src/lib/project.ts`).
 - **Scenario clamp:** specific yield/apportionment silently clamped (`src/lib/scenarios.ts:39-56`), can hide percent-vs-decimal entry error.
 
 ## 7. Backend / persistence / security audit
@@ -118,7 +118,7 @@
 3. **Blocker/correctness:** isolate calculation engine, add unit tests for formula/units/rounding/invalid inputs and the 282600/49514571 regression check. (Stage 3)
 4. **High:** unify monitoring/rainfall datum handling and calendar-lag logic; add duplicate/outlier/missing-data flags and observation counts. (Stage 4 — duplicate/outlier/gap flags added; fuller rainfall QC outstanding)
 5. **High:** GIS validation (coords/polygon validity/self-intersection/provenance) and no silent geometry failure. (Stage 5 — completed for single-ring polygons; CRS provenance outstanding)
-6. **High:** multi-structure overlap/double-count warnings and provenance fields; no standard-capacity claims without source. (Stage 5 — duplicate-row/fractional-count warnings added; geometric overlap detection requires spatial linkage)
+6. **High:** multi-structure overlap/double-count warnings and provenance fields; no standard-capacity claims without source. (Stage 5 — duplicate-row/fractional-count warnings and polygon-based geometric overlap detection added; volumes not auto-adjusted pending a hydrogeologist rule)
 7. **Medium:** MODFLOW UI must show NOT CONFIGURED / PREVIEW / MODFLOW6 engine state clearly; no fake “simulated” claims. (Stage 6 — preview/MODFLOW badges and response validation added; convergence/mass-balance checks outstanding)
 8. **Medium:** project-scoped persistence design (backend auth/isolation) — shared API-key guard added; user/role/project isolation remains blocked pending product/security decision.
 9. **Required docs/tests:** produce remaining deliverables and run tests/build. (Stages 7-8 — completed)
@@ -131,7 +131,7 @@
 | Sample-data contamination removal | Partial — auto-load removed; demonstration data explicit/non-persisted |
 | Calculation engine tests | Added for core formula (`npm test`) |
 | Monitoring/rainfall scientific corrections | Partial — datum statistics, calendar lag, duplicate/outlier/gap flags fixed; fuller rainfall QC and method review outstanding |
-| GIS/provenance/double-count safeguards | Partial — area source shown; coordinates, rings, and self-intersections validated; project duplicate/fractional rows flagged; geometric overlap/double-count detection outstanding |
+| GIS/provenance/double-count safeguards | Partial — area source shown; coordinates, rings, and self-intersections validated; project duplicate/fractional rows flagged; optional per-structure influence polygons with geometric overlap detection (volumes not auto-adjusted); CRS provenance/overlap-to-volume rule outstanding |
 | MODFLOW verification hardening | Partial — engine badges/caveats and response validation added; convergence/mass-balance checks outstanding |
 | Auth/project isolation/backup | Partial — optional shared API key and CORS config; user/role/project isolation and backup remain blocked by product decision |
 | Automated tests | Partial — arithmetic, geometry, project aggregation, and monitoring QC tests; no component/API/MODFLOW suites |
@@ -150,5 +150,25 @@
 - Required documents added: `METHODOLOGY_AND_FORMULAS.md`, `DATA_DICTIONARY.md`, `CGWB_REFERENCE_REGISTER.md`, `TEST_REPORT.md`, `DEPLOYMENT_GUIDE.md`, `HYDROGEOLOGIST_REVIEW_REQUIRED.md`.
 - GeoJSON import now rejects invalid coordinates/rings and self-intersecting polygons; duplicate/outlier warnings added.
 - Optional shared API-key authentication, CORS configuration warning, basic security headers, site-payload validation, and MODFLOW response validation added.
-- Project summaries now warn about repeated structure rows and fractional counts; geometric overlap detection remains blocked by absent spatial structure data.
-- Remaining work: structural overlap detection, CRS provenance, fuller rainfall QC, user/role/project isolation, backup/migrations, and component/integration tests.
+- Project summaries now warn about repeated structure rows and fractional counts, and structures can carry an optional influence polygon so pairwise geometric overlap is detected and flagged (volumes remain unadjusted).
+- Remaining work: overlap-to-volume/double-counting rule, CRS provenance/full CRS enforcement, fuller rainfall QC, user/role/project isolation, backup/migrations, and component/integration tests.
+
+## 12. Phase 2–9 remediation log — 2026-12-10
+
+- Added a rainfall-event validation module (`src/lib/rainfallEvent.ts`, `RainfallEventValidation.tsx`, `Event Validation`
+  tab). It reconciles available inflow, metered volume, overflow/losses, net bore entry, tested acceptance and
+  water-level-derived storage change separately, and never auto-validates. Downloads a report.
+- Added a hydrograph comparison module (`src/lib/hydrograph.ts`, `HydrographComparison.tsx`, `Hydrograph` tab) with
+  nearby/control pre-post statistics, control adjustment, rainfall/pumping overlays and stated limitations.
+- Extended multi-structure project summary with `combinedMappedAreaM2`, `overlappingAreaM2`,
+  `potentialDoubleCountAreaM2` and `unmappedStructures`; added a persisted hydrogeologist review record
+  (`StructureProject.review`) that never adjusts volumes. Triple-overlap pairwise-sum caveat is warned.
+- Pre-populated `docs/templates/cgwb_verification_worksheet.csv` for all 13 bundled formations, every row
+  `UNVERIFIED` / `approved_for_project_use = No`; no source was invented.
+- Updated `scripts/modflow-benchmark.mjs` to write `NOT_RUN` evidence before exiting when FloPy/modflow6 are missing.
+  Current run: Python 3.9.6, NumPy/SciPy available, FloPy/modflow6 absent, **NOT RUN** (exit 2).
+- Added module docs: `docs/RAINFALL_EVENT_VALIDATION.md`, `docs/CGWB_REFERENCE_VERIFICATION.md`,
+  `docs/MODFLOW_BENCHMARK.md`, `docs/INFLUENCE_AREA_OVERLAP.md`, `docs/HYDROGRAPH_COMPARISON.md`, and root `START-HERE.md`.
+- `src/App.tsx` adds `Event Validation` and `Hydrograph` tabs; existing calculator, PRB Event and other tabs unchanged.
+- Still outstanding: primary-source CGWB verification, real field event data, MODFLOW execution, approved
+  overlap-to-volume rule, CRS provenance, auth/DB end-to-end validation, and scientific sign-off.

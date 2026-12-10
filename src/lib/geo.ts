@@ -1,7 +1,8 @@
 import area from '@turf/area';
 import centroid from '@turf/centroid';
 import booleanPointInPolygon from '@turf/boolean-point-in-polygon';
-import { point, polygon as turfPolygon } from '@turf/helpers';
+import intersect from '@turf/intersect';
+import { featureCollection, point, polygon as turfPolygon } from '@turf/helpers';
 import type { Feature, FeatureCollection, Polygon } from 'geojson';
 import type {
   GeoPolygon,
@@ -145,6 +146,93 @@ export function isPointInPolygon(pointLL: LatLng, polygon: GeoPolygon | null): b
     return booleanPointInPolygon(point([pointLL.lng, pointLL.lat]), polygonToFeature(polygon));
   } catch {
     return false;
+  }
+}
+
+function isPlainObject(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function normalizePolygonCoordinates(value: unknown): number[][] | null {
+  if (!Array.isArray(value) || value.length === 0) return null;
+  // GeoJSON Polygon coordinates: [[ [lng,lat], ... ]]
+  // GeoJSON MultiPolygon or Feature wrappers are unwrapped by the caller.
+  const ring = value[0];
+  if (!Array.isArray(ring)) return null;
+  const coords: number[][] = [];
+  for (const pair of ring) {
+    if (!Array.isArray(pair) || pair.length < 2) return null;
+    const lng = Number(pair[0]);
+    const lat = Number(pair[1]);
+    if (!Number.isFinite(lng) || !Number.isFinite(lat)) return null;
+    coords.push([lng, lat]);
+  }
+  return coords;
+}
+
+export interface ParsePolygonResult {
+  polygon: GeoPolygon | null;
+  error: string | null;
+}
+
+// Accepts a GeoJSON Feature<Polygon>, a Polygon geometry, or a bare coordinates
+// array. Coordinates must be WGS 84 [longitude, latitude] decimal degrees.
+export function parseGeoPolygonInput(text: string): ParsePolygonResult {
+  const trimmed = text.trim();
+  if (!trimmed) return { polygon: null, error: 'Paste a GeoJSON polygon to attach an influence area.' };
+
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(trimmed);
+  } catch {
+    return { polygon: null, error: 'That is not valid JSON. Paste a GeoJSON Polygon or Feature.' };
+  }
+
+  let geometry: unknown = parsed;
+  if (isPlainObject(parsed) && parsed.type === 'Feature') {
+    geometry = parsed.geometry;
+  }
+
+  let coordinates: unknown;
+  if (isPlainObject(geometry) && geometry.type === 'Polygon') {
+    coordinates = geometry.coordinates;
+  } else if (Array.isArray(geometry)) {
+    coordinates = geometry;
+  } else if (isPlainObject(geometry) && geometry.type === 'MultiPolygon') {
+    return {
+      polygon: null,
+      error: 'MultiPolygon is not supported here. Provide a single polygon.',
+    };
+  } else {
+    return { polygon: null, error: 'Expected a GeoJSON Polygon geometry or Feature.' };
+  }
+
+  const ring = normalizePolygonCoordinates(coordinates);
+  if (!ring) {
+    return { polygon: null, error: 'Polygon coordinates must be a ring of [longitude, latitude] pairs.' };
+  }
+  if (!isValidRing(ring)) {
+    return { polygon: null, error: 'The polygon ring is invalid or has fewer than three distinct points.' };
+  }
+  if (ringSelfIntersects(ring)) {
+    return { polygon: null, error: 'The polygon ring self-intersects. Fix the geometry before attaching it.' };
+  }
+  return { polygon: { type: 'Polygon', coordinates: [ring] }, error: null };
+}
+
+export function polygonIntersectionAreaM2(a: GeoPolygon | null, b: GeoPolygon | null): number {
+  if (!a || !b || !a.coordinates[0] || !b.coordinates[0]) return 0;
+  const ringA = a.coordinates[0];
+  const ringB = b.coordinates[0];
+  if (!isValidRing(ringA) || ringSelfIntersects(ringA)) return 0;
+  if (!isValidRing(ringB) || ringSelfIntersects(ringB)) return 0;
+  try {
+    const intersection = intersect(featureCollection([polygonToFeature(a), polygonToFeature(b)]));
+    if (!intersection) return 0;
+    const value = area(intersection);
+    return Number.isFinite(value) && value > 0 ? value : 0;
+  } catch {
+    return 0;
   }
 }
 

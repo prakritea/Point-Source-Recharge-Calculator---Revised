@@ -1,0 +1,22 @@
+{
+  "runStatus": "NOT_RUN",
+  "checkedAt": "2026-12-10T09:37:32.906Z",
+  "python": "python3",
+  "environment": {
+    "pythonAvailable": true,
+    "pythonVersion": "3.9.6",
+    "numpyAvailable": true,
+    "scipyAvailable": true,
+    "flopyAvailable": false,
+    "modflow6Available": false,
+    "engineNotes": [
+      "FloPy is not installed; MODFLOW 6 model generation is unavailable.",
+      "A modflow6 executable was not found on PATH or MODFLOW6_EXE.",
+      "The built-in NumPy preview solver can still run."
+    ],
+    "checkedAt": "2026-12-10T09:37:32Z"
+  },
+  "reason": "FloPy and/or a MODFLOW 6 executable are not available in this environment.",
+  "passed": false,
+  "note": "NOT RUN. No simulation was executed. The UI must keep showing \"Local setup required\" and MODFLOW results must not be claimed."
+}

@@ -7,6 +7,13 @@ import {
 import { makePolygon, polygonAreaM2, ringSelfIntersects } from '../src/lib/geo.ts';
 import { computeProjectSummary } from '../src/lib/project.ts';
 import { computeWellStats } from '../src/lib/monitoring.ts';
+import {
+  buildRainfallEventReport,
+  computeRainfallEvent,
+  riseFromLevels,
+  type RainfallEventInput,
+} from '../src/lib/rainfallEvent.ts';
+import { computeHydrographComparison, parseSeriesCsv } from '../src/lib/hydrograph.ts';
 
 function approx(actual: number, expected: number, tolerance = 1e-9) {
   assert.ok(
@@ -146,6 +153,50 @@ const projectSummary = computeProjectSummary([
 assert.equal(projectSummary.totalRecharge, 350);
 assert.ok(projectSummary.warnings.some((warning) => warning.includes('appears in 2 separate rows')));
 assert.ok(projectSummary.warnings.some((warning) => warning.includes('fractional count')));
+assert.equal(projectSummary.overlapDetected, false);
+
+const overlapPolygonA = makePolygon([
+  { lat: 28.5, lng: 77.1 },
+  { lat: 28.5, lng: 77.12 },
+  { lat: 28.52, lng: 77.12 },
+  { lat: 28.52, lng: 77.1 },
+]);
+const overlapPolygonB = makePolygon([
+  { lat: 28.51, lng: 77.11 },
+  { lat: 28.51, lng: 77.13 },
+  { lat: 28.53, lng: 77.13 },
+  { lat: 28.53, lng: 77.11 },
+]);
+assert.ok(overlapPolygonA);
+assert.ok(overlapPolygonB);
+const overlapSummary = computeProjectSummary([
+  {
+    id: 'g1',
+    name: 'Shaft north',
+    category: 'recharge_shaft',
+    count: 1,
+    rechargePerStructure: 100,
+    influencePolygon: overlapPolygonA,
+  },
+  {
+    id: 'g2',
+    name: 'Shaft east',
+    category: 'recharge_shaft',
+    count: 1,
+    rechargePerStructure: 100,
+    influencePolygon: overlapPolygonB,
+  },
+]);
+assert.equal(overlapSummary.overlapDetected, true);
+assert.equal(overlapSummary.overlaps.length, 1);
+assert.ok(overlapSummary.overlaps[0].overlapAreaM2 > 0);
+assert.equal(overlapSummary.structuresWithGeometry, 2);
+assert.equal(overlapSummary.unmappedStructures, 0);
+assert.ok(overlapSummary.combinedMappedAreaM2 > overlapSummary.overlappingAreaM2);
+assert.ok(overlapSummary.overlappingAreaM2 > 0);
+assert.equal(overlapSummary.overlappingAreaM2, overlapSummary.potentialDoubleCountAreaM2);
+assert.ok(overlapSummary.warnings.some((warning) => warning.includes('overlap')));
+assert.equal(overlapSummary.totalRecharge, 200);
 
 const monitoringStats = computeWellStats({
   id: 'well-1',
@@ -162,4 +213,166 @@ assert.equal(monitoringStats.duplicateDateCount, 1);
 assert.equal(monitoringStats.largeGapCount, 1);
 assert.ok(monitoringStats.maxGapDays > 90);
 
-console.log('recharge, geometry, project, and monitoring tests passed');
+const rainfallBase: RainfallEventInput = {
+  eventId: 'EVT-1',
+  siteName: 'Pilot site',
+  structureId: 'S-1',
+  inputMode: 'rainfall',
+  durationMinutes: 60,
+  inflowRateLps: null,
+  rainfallDepthMm: 50,
+  catchmentAreaM2: 1000,
+  runoffCoefficient: 0.5,
+  meterStartL: 0,
+  meterEndL: 20000,
+  overflowL: 2000,
+  otherLossesL: 0,
+  acceptanceRateLps: 6,
+  acceptanceDurationMinutes: 60,
+  filterMediaCapacityL: 12000,
+  waterLevelKind: 'depth_bgl',
+  waterLevelBeforeM: 10,
+  waterLevelAfterM: 8,
+  nearbyWellBeforeM: 10,
+  nearbyWellAfterM: 8.2,
+  controlWellBeforeM: 9,
+  controlWellAfterM: 9.1,
+  specificYield: 0.1,
+  areaInfluenceM2: 10000,
+  apportionmentPct: 25,
+};
+const rainfallResult = computeRainfallEvent(rainfallBase);
+assert.equal(riseFromLevels('depth_bgl', 10, 8), 2);
+assert.equal(riseFromLevels('elevation', 8, 10), 2);
+approx(rainfallResult.availableInflowL ?? 0, 25000);
+approx(rainfallResult.meteredL ?? 0, 20000);
+approx(rainfallResult.netEnteringBoreL ?? 0, 18000);
+approx(rainfallResult.theoreticalAcceptanceL ?? 0, 21600);
+approx(rainfallResult.siteRiseM ?? 0, 2);
+approx(rainfallResult.nearbyRiseM ?? 0, 1.8);
+approx(rainfallResult.controlRiseM ?? 0, -0.1);
+approx(rainfallResult.controlAdjustedRiseM ?? 0, 1.9);
+approx(rainfallResult.storageChangeM3 ?? 0, 475);
+assert.equal(rainfallResult.status, 'ready_for_review');
+
+const measuredInflow = computeRainfallEvent({
+  ...rainfallBase,
+  inputMode: 'measured_inflow',
+  rainfallDepthMm: null,
+  catchmentAreaM2: null,
+  runoffCoefficient: null,
+  inflowRateLps: 2,
+});
+approx(measuredInflow.availableInflowL ?? 0, 7200);
+
+const missingMeter = computeRainfallEvent({
+  ...rainfallBase,
+  meterStartL: null,
+  meterEndL: null,
+});
+assert.equal(missingMeter.meteredL, null);
+assert.equal(missingMeter.status, 'incomplete');
+assert.ok(missingMeter.flags.some((flag) => flag.message.includes('Meter')));
+
+const reversedMeter = computeRainfallEvent({
+  ...rainfallBase,
+  meterStartL: 9000,
+  meterEndL: 1000,
+});
+assert.equal(reversedMeter.status, 'flagged');
+assert.ok(reversedMeter.flags.some((flag) => flag.level === 'error'));
+
+const zeroLosses = computeRainfallEvent({
+  ...rainfallBase,
+  meterStartL: 0,
+  meterEndL: 1000,
+  overflowL: null,
+});
+assert.ok(zeroLosses.flags.some((flag) => flag.message.includes('Overflow not recorded')));
+
+const reviewed = computeRainfallEvent({
+  ...rainfallBase,
+  reviewedBy: 'Test Reviewer',
+  reviewDate: '2025-01-01',
+});
+assert.equal(reviewed.status, 'reviewed_by_user');
+assert.notEqual(rainfallResult.status, 'reviewed_by_user');
+
+const declineEvent = computeRainfallEvent({
+  ...rainfallBase,
+  waterLevelAfterM: 12,
+});
+assert.ok((declineEvent.storageChangeM3 ?? 0) < 0);
+
+const report = buildRainfallEventReport(rainfallBase, rainfallResult);
+assert.ok(report.includes('Rainfall-Event Water-Balance Validation Report'));
+assert.ok(report.includes('not certify scientific validation'));
+assert.ok(report.includes('Net entering bore'));
+
+const hydro = computeHydrographComparison({
+  eventDate: '2025-06-10',
+  preWindowDays: 5,
+  postWindowDays: 5,
+  kind: 'depth_bgl',
+  nearby: [
+    { date: '2025-06-05', value: 10 },
+    { date: '2025-06-09', value: 10 },
+    { date: '2025-06-11', value: 8 },
+    { date: '2025-06-15', value: 8 },
+  ],
+  control: [
+    { date: '2025-06-05', value: 9 },
+    { date: '2025-06-09', value: 9 },
+    { date: '2025-06-11', value: 9.1 },
+    { date: '2025-06-15', value: 9.1 },
+  ],
+  rainfall: [
+    { date: '2025-06-09', value: 10 },
+    { date: '2025-06-10', value: 30 },
+  ],
+  pumping: [{ date: '2025-06-12', value: 5 }],
+});
+approx(hydro.nearby.rise ?? 0, 2);
+approx(hydro.control.rise ?? 0, -0.1);
+approx(hydro.controlAdjustedRise ?? 0, 2.1);
+approx(hydro.rainfallPre, 10);
+approx(hydro.rainfallPost, 30);
+approx(hydro.rainfallTotal, 40);
+approx(hydro.pumpingPost, 5);
+assert.equal(hydro.limitations.length, 3);
+
+const elevationHydro = computeHydrographComparison({
+  eventDate: '2025-06-10',
+  preWindowDays: 5,
+  postWindowDays: 5,
+  kind: 'elevation',
+  nearby: [
+    { date: '2025-06-05', value: 100 },
+    { date: '2025-06-12', value: 102 },
+  ],
+  control: [],
+  rainfall: [],
+  pumping: [],
+});
+approx(elevationHydro.nearby.rise ?? 0, 2);
+assert.equal(elevationHydro.controlAdjustedRise, null);
+assert.ok(elevationHydro.flags.some((flag) => flag.message.includes('Control')));
+
+const missingEvent = computeHydrographComparison({
+  eventDate: 'not-a-date',
+  preWindowDays: 5,
+  postWindowDays: 5,
+  kind: 'depth_bgl',
+  nearby: [],
+  control: [],
+  rainfall: [],
+  pumping: [],
+});
+assert.equal(missingEvent.nearby.rise, null);
+assert.ok(missingEvent.flags.some((flag) => flag.message.includes('event date')));
+
+const parsedSeries = parseSeriesCsv('date,value\n2025-06-09,10\nbad,3\n2025-06-10,30\n');
+assert.equal(parsedSeries.length, 2);
+assert.equal(parsedSeries[1].value, 30);
+
+console.log('recharge, geometry, project, monitoring, rainfall-event, and hydrograph tests passed');

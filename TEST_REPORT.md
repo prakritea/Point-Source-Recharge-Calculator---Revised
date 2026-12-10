@@ -80,7 +80,7 @@ Not re-run after the session-auth/project-scoping rewrite. The earlier shared-ke
 1. Unit tests for monitoring datum conversion, seasonal aggregation, IQR outliers, and lag correlation.
 2. Unit tests for rainfall aggregation precedence and duplicate handling.
 3. Remaining GIS geometry tests: invalid coordinates, empty geometry, holes/multi-ring polygons, CRS provenance.
-4. Project geometric overlap/double-count tests once structures carry spatial geometry. The UI now marks project totals provisional and prompts for overlap review.
+4. Project geometric overlap detection is implemented for structures with attached influence polygons (pairwise Turf intersection area) and covered by an automated test. Volumes are not auto-adjusted; the UI marks totals provisional until review. Remaining: how overlapping area should map to volume (hydrogeologist rule).
 5. Component tests for empty-state and demonstration-data warnings.
 6. API tests for optional PostGIS CRUD, session authentication, role/project isolation, CORS behavior, and CSRF/rate-limit safeguards.
 7. MODFLOW bridge tests for unavailable runtime, preview mode, invalid input, non-finite output rejection, and timeout.
@@ -95,3 +95,25 @@ Test fixtures must be clearly synthetic and must not be copied into operational 
 ## 8. Verdict
 
 Arithmetic and build integrity pass. Production readiness is **not** established: scientific review, additional tests, data provenance, and project isolation remain outstanding.
+
+## 9. Phase 2–9 additions — 2026-12-10
+
+New automated coverage in `scripts/recharge.test.ts`:
+
+| Area | Assertions |
+|---|---|
+| Rainfall-event water balance | rainfall inflow (mm × m² × runoff), measured inflow, metered volume, net bore entry, theoretical acceptance, site/control rises, storage change, decline, missing meter, reversed meter, overflow-not-recorded, review status, report contents |
+| Hydrograph comparison | pre/post averages, depth vs elevation rise, control-adjusted rise, rainfall/pumping window sums, missing control/event flags, CSV parsing |
+| Project overlap metrics | combined mapped area, pairwise overlap area, potential double-count area, unmapped count |
+
+Commands run after the additions:
+
+```bash
+npm run lint   # TypeScript typecheck — pass
+npm test       # arithmetic/unit tests — pass
+npm run build  # production build — pass
+```
+
+These tests verify arithmetic and parsing only. They do **not** validate hydrogeological assumptions, CGWB sources,
+field data or MODFLOW. The MODFLOW 6 execution benchmark additionally ran and returned **NOT RUN** (exit code 2) because
+FloPy and `modflow6` are absent; evidence is in `scripts/backups/modflow_benchmark_evidence.json`.

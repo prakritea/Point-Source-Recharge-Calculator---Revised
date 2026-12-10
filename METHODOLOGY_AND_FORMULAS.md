@@ -90,7 +90,7 @@ Acceptable wording:
 - Specific yield is scale-dependent and should be justified for the aquifer volume affected.
 - A single groundwater-level change value may not represent the influence area uniformly. Use the average change across mapped wells, not the maximum rise in one bore.
 - The assumed structure contribution can materially change the result and is not objectively measured by this tool.
-- Influence-area geometry and overlap between structures are not automatically validated for double-counting. Project totals are therefore marked provisional until overlaps are identified and resolved.
+- Influence-area geometry is optional per structure. When polygons are attached, geometric overlap between structures is detected and flagged, but volumes are not auto-adjusted. Project totals therefore remain provisional until overlaps are reviewed and the double-counting/attribution rule is approved.
 - Pumping, evapotranspiration, lateral flow, recharge from other sources, and boundary conditions are not represented in the basic calculation.
 - Observed water-level change is not, by itself, proof of structure performance.
 - Long-term climate variability and land-use change are not separated by the basic calculator.
@@ -126,3 +126,41 @@ Passing tests verify arithmetic only. They do **not** validate hydrogeological a
 ## 11. Reference status
 
 Formation/reference values currently shown in the interface are labelled as indicative reference values and must not be cited as verified CGWB values until their publication details are confirmed. See `CGWB_REFERENCE_REGISTER.md`. Users who need site-specific work should enter a measured value or a measured low/base/high range in Custom mode.
+
+## 12. Rainfall-event, overlap and hydrograph modules (2026-12-10)
+
+### 12.1 Rainfall-event water balance
+
+The event module keeps independent quantities rather than assuming all inflow becomes recharge:
+
+```text
+Available inflow (L)      = rainfall (mm) × catchment (m²) × runoff coefficient
+                          or inflow (L/s) × duration (s)
+Metered volume (L)        = meter end − meter start
+Net entering bore (L)     = metered − overflow − other losses
+Theoretical acceptance(L) = tested acceptance rate (L/s) × duration (s)
+Storage change (m³)       = Sy × (rise × contribution/100) × influence area
+```
+
+A negative net entering the bore, reversed meter, or invalid Sy/area/contribution is flagged as an error, not clamped.
+Bore entry and storage change are reported separately. No "validated" status is set by the software.
+
+### 12.2 Influence-area overlap
+
+Pairwise polygon intersections are computed with Turf. Combined mapped area is the sum of individual polygon areas; the
+overlap figure is the sum of pairwise intersections and is a screening indicator only. Where three or more polygons
+coincide, pairwise sums can exceed the union. Volumes are **not** reduced until an attribution method is approved.
+
+### 12.3 Hydrograph comparison
+
+```text
+rise              = before − after           (depth below ground)
+                  = after − before           (elevation)
+control-adjusted  = nearby rise − control rise
+```
+
+Pre/post averages use the selected window in days. Rainfall and pumping are summed in their supplied units and overlaid;
+they are not converted to recharge here. Association is not causation.
+
+All three modules are implemented and arithmetic-tested; their scientific interpretation remains **PENDING
+HYDROGEOLOGICAL VALIDATION**.
