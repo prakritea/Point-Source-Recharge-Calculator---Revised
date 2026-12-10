@@ -15,6 +15,9 @@ interface CalculationDetailsProps {
   areaInfluence: number;
   pointSourceRecharge: number | null;
   isValid: boolean;
+  periodLabel?: string;
+  resultUnit?: string;
+  isDecline?: boolean;
 }
 
 export default function CalculationDetails({
@@ -25,6 +28,9 @@ export default function CalculationDetails({
   areaInfluence,
   pointSourceRecharge,
   isValid,
+  periodLabel,
+  resultUnit,
+  isDecline = false,
 }: CalculationDetailsProps) {
   const [isOpen, setIsOpen] = useState(true);
 
@@ -50,7 +56,7 @@ export default function CalculationDetails({
       >
         <div className="flex items-center gap-2 text-slate-800">
           <Calculator size={18} className="text-sky-600" />
-          <span className="font-display font-semibold text-sm">View Step-by-Step Calculation Details</span>
+          <span className="font-display font-semibold text-sm">View step-by-step calculation details</span>
         </div>
         {isOpen ? (
           <ChevronUp size={18} className="text-slate-400" />
@@ -76,6 +82,13 @@ export default function CalculationDetails({
               Please enter valid input values to display the calculation steps.
             </div>
           ) : (
+            <>
+            <div className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-[10px] leading-snug text-amber-800">
+              {periodLabel ? <>Reporting period: <span className="font-semibold">{periodLabel}</span>. </> : null}
+              Result: <span className="font-semibold">{resultUnit ?? 'm³ for selected period'}</span>.
+              {isDecline ? ' A negative value is reported as a groundwater storage decline, not zero recharge.' : ''}
+              {' '}Indicative storage change under assumptions; not measured recharge.
+            </div>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6 relative">
               {/* Step 1 */}
               <div className="bg-slate-50 rounded-xl p-4 border border-slate-100 flex flex-col justify-between relative">
@@ -84,14 +97,14 @@ export default function CalculationDetails({
                     <span className="text-[10px] font-bold text-sky-600 uppercase tracking-widest bg-sky-50 px-2 py-0.5 rounded">
                       Step 1
                     </span>
-                    <span className="text-xs font-semibold text-slate-500 font-display">Apportioned GWL Rise</span>
+                    <span className="text-xs font-semibold text-slate-500 font-display">Apportioned water-level change</span>
                   </div>
                   <h4 className="text-xs font-medium text-slate-700 font-sans mb-3">
-                    Calculate the rise in ground water level (Hr) apportioned to the recharge structures:
+                    Calculate the groundwater-level change (Hr) apportioned to the recharge structures. The contribution is a user assumption:
                   </h4>
                   <div className="bg-white rounded-lg p-3 border border-slate-100 font-mono text-xs text-slate-800 space-y-1.5 shadow-2xs">
                     <div className="text-slate-400 text-[10px] uppercase">Formula:</div>
-                    <div className="text-sky-700 font-semibold">Hr = GWL Rise × Apportionment / 100</div>
+                    <div className="text-sky-700 font-semibold">Hr = Δh × assumed contribution / 100</div>
                     <div className="text-slate-300 my-1 border-t border-dashed" />
                     <div className="text-slate-400 text-[10px] uppercase">Calculation:</div>
                     <div>Hr = {formatNumber(netRiseGwl, 2)} m × {apportionment}% / 100</div>
@@ -107,10 +120,10 @@ export default function CalculationDetails({
                     <span className="text-[10px] font-bold text-sky-600 uppercase tracking-widest bg-sky-50 px-2 py-0.5 rounded">
                       Step 2
                     </span>
-                    <span className="text-xs font-semibold text-slate-500 font-display">Estimated Storage Change</span>
+                    <span className="text-xs font-semibold text-slate-500 font-display">Indicative storage change</span>
                   </div>
                   <h4 className="text-xs font-medium text-slate-700 font-sans mb-3">
-                    Calculate the indicative groundwater storage-change volume (Q) from specific yield, apportioned rise, and area of influence:
+                    Calculate the indicative groundwater storage change (Q) from specific yield, apportioned water-level change, and area of influence:
                   </h4>
                   <div className="bg-white rounded-lg p-3 border border-slate-100 font-mono text-xs text-slate-800 space-y-1.5 shadow-2xs">
                     <div className="text-slate-400 text-[10px] uppercase">Formula:</div>
@@ -152,6 +165,7 @@ export default function CalculationDetails({
                 </div>
               </div>
             </div>
+            </>
           )}
         </div>
         </motion.div>

@@ -22,6 +22,8 @@ interface ReferencePanelProps {
   isCustomYield: boolean;
   onSelectFormation: (formationId: string) => void;
   isValid: boolean;
+  periodLabel?: string;
+  isDecline?: boolean;
 }
 
 export default function ReferencePanel({
@@ -35,6 +37,8 @@ export default function ReferencePanel({
   isCustomYield,
   onSelectFormation,
   isValid,
+  periodLabel,
+  isDecline = false,
 }: ReferencePanelProps) {
   const [tableSearch, setTableSearch] = useState('');
 
@@ -88,7 +92,7 @@ export default function ReferencePanel({
           {/* Net Rise */}
           <div className="flex items-center justify-between py-1.5 border-b border-slate-800/80">
             <div className="flex items-center text-slate-300">
-              <span>Net Annual Rise in GWL</span>
+              <span>Groundwater-level change (period)</span>
               <Tooltip content={TOOLTIPS.netRiseGwl} id="tooltip-summary-rise" />
             </div>
             <span className="font-mono text-slate-200">{formatNumber(netRiseGwl, 2)} m</span>
@@ -97,7 +101,7 @@ export default function ReferencePanel({
           {/* Apportionment */}
           <div className="flex items-center justify-between py-1.5 border-b border-slate-800/80">
             <div className="flex items-center text-slate-300">
-              <span>Recharge Apportionment</span>
+              <span>Assumed structure contribution</span>
               <Tooltip content={TOOLTIPS.apportionment} id="tooltip-summary-apportionment" />
             </div>
             <span className="font-mono text-slate-200">{apportionment}%</span>
@@ -106,7 +110,7 @@ export default function ReferencePanel({
           {/* Apportioned Rise */}
           <div className="flex items-center justify-between py-1.5 border-b border-slate-800/80">
             <div className="flex items-center text-slate-300">
-              <span>Apportioned GWL Rise (Hr)</span>
+              <span>Apportioned water-level change (Hr)</span>
               <Tooltip content={TOOLTIPS.apportionedRise} id="tooltip-summary-apportioned-rise" />
             </div>
             <span className="font-mono text-sky-300 font-semibold">{formatNumber(apportionedRise, 3)} m</span>
@@ -124,13 +128,17 @@ export default function ReferencePanel({
           {/* Point Source Recharge */}
           <div className="flex items-center justify-between pt-2">
             <div className="flex items-center text-sky-400 font-medium">
-              <span>Est. storage change (Q)</span>
+              <span>Indicative storage {isDecline ? 'decline' : 'change'} (Q)</span>
               <Tooltip content={TOOLTIPS.pointSourceRecharge} id="tooltip-summary-q" />
             </div>
             <span className="font-mono text-emerald-400 font-bold text-sm">
               {isValid && pointSourceRecharge !== null ? `${formatNumber(pointSourceRecharge, 3)} m³` : 'Invalid Inputs'}
             </span>
           </div>
+          <p className="pt-1 text-[10px] leading-snug text-slate-400">
+            {periodLabel ? `Reporting period: ${periodLabel}. ` : ''}
+            Indicative storage change under user assumptions; not measured recharge.
+          </p>
         </div>
       </div>
 
@@ -138,10 +146,13 @@ export default function ReferencePanel({
       <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
           <h3 className="text-sm font-bold text-slate-800 uppercase tracking-wider">
-            CGWB Formation Database
+            Indicative Specific-Yield Reference Values
           </h3>
+          <p className="text-[10px] text-amber-700 leading-snug -mt-2 mb-1">
+            Unverified until each value is checked against its original CGWB source and table. Treat as indicative reference values, not site-specific design values.
+          </p>
           <span className="text-[10px] text-slate-400 font-sans">
-            Click row to select
+            Click row to use base value
           </span>
         </div>
 
@@ -228,6 +239,9 @@ export default function ReferencePanel({
             </div>
           )}
         </div>
+        <p className="mt-3 text-[10px] text-slate-400 leading-snug">
+          For site-specific work, enter a measured low / base / high specific-yield range in Custom mode instead of relying on a single reference value.
+        </p>
       </div>
     </div>
   );

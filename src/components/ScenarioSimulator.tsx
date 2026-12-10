@@ -181,10 +181,10 @@ export default function ScenarioSimulator({ base }: ScenarioSimulatorProps) {
           <div className="space-y-1.5 max-w-2xl">
             <h2 className="font-display font-bold text-slate-900 text-lg flex items-center gap-2">
               <BarChart3 size={18} className="text-sky-600" />
-              What-if recharge scenario simulator
+              What-if storage-change scenario simulator
             </h2>
             <p className="text-xs text-slate-500 leading-relaxed">
-              Compare engineering scenarios by varying structure counts, specific yield, net rise, apportionment and area of influence. The baseline is the first scenario in the list.
+              Compare engineering scenarios by varying structure counts, specific yield, groundwater-level change, assumed contribution, and area of influence. The baseline is the first scenario in the list.
             </p>
           </div>
           <div className="flex flex-wrap gap-2">
@@ -261,12 +261,12 @@ export default function ScenarioSimulator({ base }: ScenarioSimulatorProps) {
                   <th className="text-left font-semibold px-3 py-2.5">Scenario</th>
                   <th className="text-right font-semibold px-2 py-2.5">Structures</th>
                   <th className="text-right font-semibold px-2 py-2.5">Sy</th>
-                  <th className="text-right font-semibold px-2 py-2.5">Net rise (m)</th>
-                  <th className="text-right font-semibold px-2 py-2.5">Apportion %</th>
+                  <th className="text-right font-semibold px-2 py-2.5">Δh (m)</th>
+                  <th className="text-right font-semibold px-2 py-2.5">Assumed contrib. %</th>
                   <th className="text-right font-semibold px-2 py-2.5">Area (m²)</th>
                   <th className="text-right font-semibold px-2 py-2.5">Override Q/struct.</th>
                   <th className="text-right font-semibold px-2 py-2.5">Q/struct. (m³)</th>
-                  <th className="text-right font-semibold px-2 py-2.5">Total (m³)</th>
+                  <th className="text-right font-semibold px-2 py-2.5">Total storage change (m³)</th>
                   <th className="text-right font-semibold px-2 py-2.5">Δ vs baseline</th>
                   <th className="text-center font-semibold px-2 py-2.5">Actions</th>
                 </tr>
@@ -412,7 +412,7 @@ export default function ScenarioSimulator({ base }: ScenarioSimulatorProps) {
           </div>
           <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 bg-slate-50/70 px-3 py-2">
             <span className="text-[10px] text-slate-400">
-              Q/struct = Sy × (Net rise × Apportionment / 100) × Area. A manual override replaces the formula result.
+              Q/struct = Sy × (Δh × assumed contribution / 100) × Area. A manual override replaces the formula result.
             </span>
             <div className="flex items-center gap-2">
               <button
@@ -439,7 +439,7 @@ export default function ScenarioSimulator({ base }: ScenarioSimulatorProps) {
           <div className="flex items-center justify-between">
             <h3 className="text-sm font-bold text-slate-800 flex items-center gap-1.5">
               <TrendingUp size={15} className="text-emerald-600" />
-              Estimated recharge by scenario
+              Indicative storage change by scenario
             </h3>
             <span className="text-[10px] text-slate-400">m³ per year</span>
           </div>

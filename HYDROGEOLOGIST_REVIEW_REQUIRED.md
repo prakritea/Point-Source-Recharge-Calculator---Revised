@@ -13,9 +13,9 @@ This document lists the scientific and regulatory decisions that cannot be resol
 | ID | Issue | Current tool behaviour | Required decision / evidence | Status |
 |---|---|---|---|---|
 | H-01 | Meaning of `Q` | Called estimated storage change in revised UI | Approve exact terminology for reports | OPEN |
-| H-02 | Apportionment method | User enters 0–100% | Define a defensible method; prevent arbitrary values being treated as measured | OPEN |
+| H-02 | Assumed structure contribution | User enters 0–100%; decimals retained; out-of-range values show an error | Define a defensible method; prevent arbitrary values being treated as measured | OPEN |
 | H-03 | Specific-yield values | Entered manually or chosen from unverified reference list | Verify source, scale, and applicability; approve site-specific Sy | OPEN |
-| H-04 | Net rise basis | User enters observed/assumed rise | Define required observation period, datum, and pre/post method | OPEN |
+| H-04 | Groundwater-level change basis | User enters a dated change; negative values are reported as a storage decline | Define required observation period, datum, and pre/post method; confirm unconfined water table | OPEN |
 | H-05 | Area of influence | Manual or GIS polygon | Approve delineation method, minimum evidence, and overlap handling | OPEN |
 | H-06 | Structure performance | Single generic formula | Decide whether structure type, clogging, sediment, and maintenance modify the estimate | OPEN |
 | H-07 | Uncertainty | Point estimate only | Require ranges, sensitivity analysis, and reporting language | OPEN |
@@ -23,9 +23,9 @@ This document lists the scientific and regulatory decisions that cannot be resol
 | H-09 | Monitoring trend/seasonality | Descriptive statistics | Approve statistical methods, minimum record length, and significance thresholds | OPEN |
 | H-10 | Rainfall correlation | Lagged correlation screening | Approve method and warn against causal interpretation | OPEN |
 | H-11 | Before/after comparison | Year-based screening | Approve confounder treatment, control wells, rainfall adjustment, and attribution limits | OPEN |
-| H-12 | Multi-structure totals | Sum of user-entered values | Define overlap, interaction, and double-counting rules | OPEN |
-| H-13 | CGWB reference values | Unverified table in UI | Verify publications and usage rights; approve or remove | OPEN |
-| H-14 | MODFLOW use | Optional local bridge/preview | Approve model setup, calibration, boundary conditions, convergence, and mass balance | OPEN |
+| H-12 | Multi-structure totals | Sum of user-entered values, marked provisional until overlap review is recorded | Define overlap, interaction, and double-counting rules | OPEN |
+| H-13 | CGWB reference values | Labelled indicative/unverified; custom and low/base/high site-specific range modes available | Verify publications and usage rights; approve or remove | OPEN |
+| H-14 | MODFLOW use | UI displays `Local setup required`; hosted API unavailable and no benchmark passed | Approve local setup, benchmark, calibration, boundary conditions, convergence, and mass balance | OPEN |
 | H-15 | Report wording | Partly revised | Approve final wording for professional reports | OPEN |
 
 ## 3. Mandatory disclosure language
@@ -38,14 +38,18 @@ Until approved, reports must include:
 
 - [ ] Formula and units confirmed.
 - [ ] `Sy` source and applicability confirmed.
-- [ ] Net-rise measurement period and datum confirmed.
-- [ ] Apportionment assumption justified.
+- [ ] Water-level change measurement period and datum confirmed.
+- [ ] Confined vs unconfined aquifer condition confirmed (specific yield applies to an unconfined water table).
+- [ ] Assumed structure contribution justified.
+- [ ] Nearby/control-well hydrographs, rainfall, pumping, and pre-event trend reviewed.
+- [ ] One monitored rainfall event reconciled against a water balance before DPR use.
 - [ ] Influence area source and delineation method documented.
 - [ ] Structure type and condition considered.
 - [ ] Uncertainty/sensitivity addressed.
 - [ ] Monitoring and rainfall methods reviewed.
 - [ ] Before/after comparison confounders reviewed.
-- [ ] Multi-structure overlap/double-counting reviewed.
+- [ ] Multi-structure overlap/double-counting reviewed; project total no longer treated as provisional.
+- [ ] Recharge-bore/PRB event reconciliation kept separate from the storage-change total.
 - [ ] CGWB/reference values verified or removed.
 - [ ] MODFLOW claims match actual engine and calibration state.
 - [ ] Report wording approved.

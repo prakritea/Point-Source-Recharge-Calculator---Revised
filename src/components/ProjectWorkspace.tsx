@@ -17,6 +17,7 @@ import {
 } from 'lucide-react';
 import type { ProjectStructure, StructureCategoryId, StructureProject } from '../types';
 import { STRUCTURE_CATEGORIES } from '../types';
+import RechargeBoreCapacity from './RechargeBoreCapacity';
 import {
   categoryColor,
   categoryLabel,
@@ -44,7 +45,11 @@ function formatNumber(value: number | null, decimals = 2): string {
   });
 }
 
-export default function ProjectWorkspace() {
+interface ProjectWorkspaceProps {
+  storageChangeM3?: number | null;
+}
+
+export default function ProjectWorkspace({ storageChangeM3 = null }: ProjectWorkspaceProps) {
   const [project, setProject] = useState<StructureProject>(() => loadLocalProject() ?? createEmptyProject());
   const [category, setCategory] = useState<StructureCategoryId>('recharge_shaft');
   const [name, setName] = useState('');
@@ -52,6 +57,7 @@ export default function ProjectWorkspace() {
   const [recharge, setRecharge] = useState('');
   const [status, setStatus] = useState<StatusMessage | null>(null);
   const [busy, setBusy] = useState(false);
+  const [overlapReviewed, setOverlapReviewed] = useState(false);
 
   const summary = useMemo(() => computeProjectSummary(project.structures), [project.structures]);
 
@@ -88,7 +94,7 @@ export default function ProjectWorkspace() {
       return;
     }
     if (!isFinite(parsedRecharge) || parsedRecharge < 0 || recharge.trim() === '') {
-      setStatus({ tone: 'error', text: 'Enter a valid recharge per structure (m³).' });
+      setStatus({ tone: 'error', text: 'Enter a valid indicative storage change per structure (m³).' });
       return;
     }
     const structure: ProjectStructure = {
@@ -225,21 +231,21 @@ export default function ProjectWorkspace() {
           </div>
           <h2 className="font-display font-bold text-slate-900 text-xl sm:text-2xl flex items-center gap-2">
             <Boxes size={22} className="text-indigo-600" />
-            Project Recharge Calculator
+            Project storage-change calculator
           </h2>
           <p className="text-sm text-slate-500">
-            Aggregate recharge from every structure in one project. Add entries manually or import
-            them from Excel, then compare totals by structure and category.
+            Aggregate indicative groundwater storage change from every structure in one project. Add entries
+            manually or import them from Excel, then compare totals by structure and category.
           </p>
           <div className="inline-flex items-center gap-2 rounded-lg bg-slate-100 px-3 py-1.5 text-[11px] font-mono text-slate-600">
             <span>Q</span>
             <span className="text-slate-400">total</span>
             <span>=</span>
             <span className="text-indigo-600">Σ</span>
-            <span>(Count × Recharge per structure)</span>
+            <span>(Count × indicative storage change per structure)</span>
           </div>
           <p className="text-[10px] text-amber-700">
-            No sample values are loaded by default. Totals are calculated from structures you enter. Overlapping influence areas/double-counting are not auto-detected — review before reporting.
+            No sample values are loaded by default. Project totals are <strong>PROVISIONAL</strong>: influence-area overlap and double-counting are not auto-detected. Identify and resolve overlaps before reporting.
           </p>
         </div>
 
@@ -305,12 +311,24 @@ export default function ProjectWorkspace() {
           onChange={(e) => updateProject((prev) => ({ ...prev, name: e.target.value }))}
           className="w-full px-3 py-2 text-sm font-medium bg-white border border-slate-200 rounded-lg focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100"
         />
+        <label className="mt-3 flex items-start gap-2 text-[11px] text-slate-600 cursor-pointer">
+          <input
+            type="checkbox"
+            checked={overlapReviewed}
+            onChange={(e) => setOverlapReviewed(e.target.checked)}
+            className="mt-0.5 accent-indigo-600"
+          />
+          <span>
+            I have reviewed influence-area overlap and double-counting for these structures. This records a
+            user review; the tool does not auto-detect geometric overlap.
+          </span>
+        </label>
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3">
         <div className="bg-brand-navy text-white rounded-2xl p-4 sm:col-span-2 xl:col-span-1">
           <span className="text-[10px] font-bold uppercase tracking-widest text-sky-200/70">
-            Total project recharge
+            Total project indicative storage change
           </span>
           <div className="flex items-baseline gap-1.5 mt-1">
             <span className="text-3xl font-extrabold font-mono text-emerald-400">
@@ -322,6 +340,14 @@ export default function ProjectWorkspace() {
             <div>≈ {formatNumber(summary.litres, 0)} litres</div>
             <div>≈ {formatNumber(summary.millionLitres, 4)} ML</div>
           </div>
+          <span className={`mt-2 inline-flex items-center gap-1 rounded border px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider ${
+            overlapReviewed
+              ? 'border-emerald-400/40 bg-emerald-400/10 text-emerald-200'
+              : 'border-amber-400/40 bg-amber-400/10 text-amber-200'
+          }`}>
+            {overlapReviewed ? <CheckCircle2 size={9} /> : <AlertTriangle size={9} />}
+            {overlapReviewed ? 'Overlap review recorded' : 'Provisional'}
+          </span>
         </div>
 
         <div className="bg-white border border-slate-200 rounded-2xl p-4 shadow-xs">
@@ -349,7 +375,7 @@ export default function ProjectWorkspace() {
             </span>
             <span className="text-xs text-slate-400 font-medium">/ {STRUCTURE_CATEGORIES.length}</span>
           </div>
-          <p className="text-[10px] text-slate-400 mt-2">Recharge structure types</p>
+          <p className="text-[10px] text-slate-400 mt-2">Structure categories</p>
         </div>
 
         <div className="bg-white border border-slate-200 rounded-2xl p-4 shadow-xs">
@@ -394,7 +420,7 @@ export default function ProjectWorkspace() {
             <div className="px-5 py-4 border-b border-slate-100">
               <h3 className="font-display font-bold text-slate-800 text-sm flex items-center gap-2">
                 <Plus size={16} className="text-indigo-600" />
-                Add a recharge structure
+                Add a structure entry
               </h3>
               <div className="grid grid-cols-1 sm:grid-cols-12 gap-2 mt-3">
                 <div className="sm:col-span-4">
@@ -440,7 +466,7 @@ export default function ProjectWorkspace() {
                 </div>
                 <div className="sm:col-span-2">
                   <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">
-                    m³ / structure
+                    m³ / structure (indicative)
                   </label>
                   <input
                     type="number"
@@ -604,11 +630,11 @@ export default function ProjectWorkspace() {
                 <BarChart3 size={16} className="text-indigo-600" />
                 Structure comparison
               </h3>
-              <span className="text-[10px] text-slate-400 font-sans">By total recharge (m³)</span>
+              <span className="text-[10px] text-slate-400 font-sans">By indicative storage change (m³)</span>
             </div>
             {structureComparison.length === 0 ? (
               <p className="text-xs text-slate-400 py-4 text-center">
-                Add structures to compare their recharge contributions.
+                Add structures to compare their indicative storage-change contributions.
               </p>
             ) : (
               <div className="space-y-3">
@@ -694,7 +720,7 @@ export default function ProjectWorkspace() {
           <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-xs">
             <h3 className="font-display font-bold text-slate-800 text-sm flex items-center gap-2 mb-3">
               <Table2 size={16} className="text-indigo-600" />
-              Recharge by category
+              Indicative storage change by category
             </h3>
             {summary.categories.length === 0 ? (
               <p className="text-xs text-slate-400 py-3 text-center">No structures to summarise.</p>
@@ -757,7 +783,7 @@ export default function ProjectWorkspace() {
               Excel import &amp; export
             </h3>
             <p className="text-[10px] text-slate-400 leading-relaxed">
-              Import columns: <code className="font-mono">Structure Name, Category, Count, Recharge per Structure (m³)</code>.
+              Import columns: <code className="font-mono">Structure Name, Category, Count, Recharge per Structure (m³)</code>. Here, the per-structure value is the calculator's indicative storage-change output.
               CSV files are also accepted.
             </p>
             <div className="flex flex-wrap gap-1.5">
@@ -801,6 +827,8 @@ export default function ProjectWorkspace() {
           </div>
         </div>
       </div>
+
+      <RechargeBoreCapacity storageChangeM3={storageChangeM3} />
     </div>
   );
 }

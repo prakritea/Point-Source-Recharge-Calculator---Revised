@@ -20,7 +20,8 @@ import {
   Boxes,
   Activity,
   CloudRain,
-  FlaskConical
+  FlaskConical,
+  Droplets
 } from 'lucide-react';
 import { FORMATIONS, TOOLTIPS, GeologicalFormation } from './types';
 import Tooltip from './components/Tooltip';
@@ -32,6 +33,7 @@ import ProjectWorkspace from './components/ProjectWorkspace';
 import MonitoringWorkspace from './components/MonitoringWorkspace';
 import RainfallWorkspace from './components/RainfallWorkspace';
 import ModelLabWorkspace from './components/ModelLabWorkspace';
+import PrbEventWorkspace from './components/PrbEventWorkspace';
 import { apportionedRiseM, calculateStorageChangeM3 } from './lib/recharge';
 
 export default function App() {
@@ -39,8 +41,16 @@ export default function App() {
   const [selectedFormationId, setSelectedFormationId] = useState<string | null>(null);
   const [isCustomYield, setIsCustomYield] = useState<boolean>(true);
   const [customYieldInput, setCustomYieldInput] = useState<string>('');
+  const [useYieldRange, setUseYieldRange] = useState<boolean>(false);
+  const [yieldRangeLow, setYieldRangeLow] = useState<string>('');
+  const [yieldRangeBase, setYieldRangeBase] = useState<string>('');
+  const [yieldRangeHigh, setYieldRangeHigh] = useState<string>('');
+  const [yieldRangeChoice, setYieldRangeChoice] = useState<'low' | 'base' | 'high'>('base');
   const [netRiseGwlInput, setNetRiseGwlInput] = useState<string>('');
-  const [apportionment, setApportionment] = useState<number>(0);
+  const [measurementStart, setMeasurementStart] = useState<string>('');
+  const [measurementEnd, setMeasurementEnd] = useState<string>('');
+  const [aquiferCondition, setAquiferCondition] = useState<'unconfined' | 'confined'>('unconfined');
+  const [apportionmentInput, setApportionmentInput] = useState<string>('0');
   const [areaInfluenceInput, setAreaInfluenceInput] = useState<string>('');
   const [areaSource, setAreaSource] = useState<'manual' | 'gis-polygon' | 'unset'>('unset');
   
@@ -48,17 +58,18 @@ export default function App() {
   const [isAboutModalOpen, setIsAboutModalOpen] = useState<boolean>(false);
   const [showNotice, setShowNotice] = useState<boolean>(true);
 
-  // Workspace view: calculator, GIS, project, monitoring, rainfall, or advanced model lab
+  // Workspace view
   const [activeView, setActiveView] = useState<
-    'calculator' | 'map' | 'project' | 'monitoring' | 'rainfall' | 'lab'
+    'calculator' | 'map' | 'project' | 'monitoring' | 'rainfall' | 'prb' | 'lab'
   >('calculator');
 
   const workspaceViews = [
-    { id: 'calculator', label: 'Recharge Calculator', Icon: Calculator },
+    { id: 'calculator', label: 'Storage-Change Calculator', Icon: Calculator },
     { id: 'map', label: 'GIS Mapping', Icon: MapIcon },
     { id: 'project', label: 'Multi-Structure Project', Icon: Boxes },
     { id: 'monitoring', label: 'Monitoring', Icon: Activity },
     { id: 'rainfall', label: 'Rainfall', Icon: CloudRain },
+    { id: 'prb', label: 'PRB Event', Icon: Droplets },
     { id: 'lab', label: 'Model Lab', Icon: FlaskConical },
   ] as const;
 
@@ -70,18 +81,60 @@ export default function App() {
 
   // Specific Yield (Sy)
   const specificYield = useMemo<number | null>(() => {
+    if (useYieldRange) {
+      const raw =
+        yieldRangeChoice === 'low'
+          ? yieldRangeLow
+          : yieldRangeChoice === 'high'
+            ? yieldRangeHigh
+            : yieldRangeBase;
+      const val = parseFloat(raw);
+      return isNaN(val) ? null : val;
+    }
     if (isCustomYield) {
       const val = parseFloat(customYieldInput);
       return isNaN(val) ? null : val;
     }
     return selectedFormation ? selectedFormation.decimalValue : null;
-  }, [isCustomYield, customYieldInput, selectedFormation]);
+  }, [
+    useYieldRange,
+    yieldRangeChoice,
+    yieldRangeLow,
+    yieldRangeBase,
+    yieldRangeHigh,
+    isCustomYield,
+    customYieldInput,
+    selectedFormation,
+  ]);
 
-  // Net Annual Rise in GWL
+  // Assumed contribution is kept as raw text so decimal entry is not rewritten
+  // while the user types. The numeric value is used only for the calculation.
+  const apportionment = useMemo<number>(() => {
+    const val = parseFloat(apportionmentInput);
+    return Number.isFinite(val) ? val : Number.NaN;
+  }, [apportionmentInput]);
+  const apportionmentValue = Number.isFinite(apportionment) ? apportionment : 0;
+
+  // Groundwater-level change over the selected measurement period
   const netRiseGwl = useMemo<number | null>(() => {
     const val = parseFloat(netRiseGwlInput);
     return isNaN(val) ? null : val;
   }, [netRiseGwlInput]);
+
+  // Measurement period. The storage-change formula itself is unchanged; the
+  // period controls how the result is reported (m³ for the period vs m³/year).
+  const measurementPeriod = useMemo(() => {
+    const start = Date.parse(`${measurementStart}T00:00:00`);
+    const end = Date.parse(`${measurementEnd}T00:00:00`);
+    if (!Number.isFinite(start) || !Number.isFinite(end) || end <= start) return null;
+    const days = Math.round((end - start) / 86_400_000);
+    return {
+      start: new Date(start),
+      end: new Date(end),
+      days,
+      isFullYear: days >= 365 && days <= 366,
+    };
+  }, [measurementStart, measurementEnd]);
 
   // Area of Influence
   const areaInfluence = useMemo<number | null>(() => {
@@ -102,19 +155,30 @@ export default function App() {
       errors.specificYield = 'Specific yield should be entered as a decimal value (e.g. 0.16 for 16%). Recommended range is 0 to 1.';
     }
 
-    // 2. Net Rise in GWL
+    // 2. Groundwater-level change over the selected period
     if (netRiseGwl === null || isNaN(netRiseGwl)) {
-      errors.netRiseGwl = 'Net annual rise is required.';
-    } else if (netRiseGwl < 0) {
-      errors.netRiseGwl = 'Net annual rise in GWL must be 0 or greater.';
+      errors.netRiseGwl = 'Groundwater-level change over the selected period is required.';
+    }
+    if (aquiferCondition === 'confined') {
+      errors.aquiferCondition =
+        'Specific yield applies to an unconfined water table. A pressure-head rise in a confined bore cannot be used as the input for this storage-change calculation.';
     }
 
-    // 3. Apportionment percentage
-    if (apportionment < 0 || apportionment > 100) {
-      errors.apportionment = 'Apportionment must be between 0% and 100%.';
+    // 3. Measurement dates
+    if (!measurementStart || !measurementEnd) {
+      errors.measurementPeriod = 'Enter the start and end dates of the water-level measurement period.';
+    } else if (!measurementPeriod) {
+      errors.measurementPeriod = 'The measurement end date must be after the start date.';
     }
 
-    // 4. Area of Influence
+    // 4. Assumed structure contribution
+    if (!Number.isFinite(apportionment)) {
+      errors.apportionment = 'Assumed structure contribution is required.';
+    } else if (apportionment < 0 || apportionment > 100) {
+      errors.apportionment = 'Assumed structure contribution must be between 0% and 100%.';
+    }
+
+    // 5. Area of Influence
     if (areaInfluence === null || isNaN(areaInfluence)) {
       errors.areaInfluence = 'Area of influence is required.';
     } else if (areaInfluence <= 0) {
@@ -122,7 +186,7 @@ export default function App() {
     }
 
     return errors;
-  }, [specificYield, netRiseGwl, apportionment, areaInfluence]);
+  }, [specificYield, netRiseGwl, aquiferCondition, measurementStart, measurementEnd, measurementPeriod, apportionment, areaInfluence]);
 
   const isValid = Object.keys(validationErrors).length === 0;
 
@@ -156,6 +220,15 @@ export default function App() {
     return pointSourceRechargeLitres / 1000000;
   }, [pointSourceRechargeLitres]);
 
+  const isDecline = netRiseGwl !== null && netRiseGwl < 0;
+  const resultHeading = isDecline
+    ? 'Indicative groundwater storage decline'
+    : 'Indicative groundwater storage change';
+  const resultPeriodLabel = measurementPeriod
+    ? `${measurementPeriod.start.toLocaleDateString(undefined, { day: '2-digit', month: 'short', year: 'numeric' })} → ${measurementPeriod.end.toLocaleDateString(undefined, { day: '2-digit', month: 'short', year: 'numeric' })} (${measurementPeriod.days} days)`
+    : 'selected period not set';
+  const resultPeriodUnit = measurementPeriod?.isFullYear ? 'm³/year' : 'm³ for selected period';
+
   // --- HANDLERS ---
   const handleSelectFormation = (formationId: string | null) => {
     if (formationId) {
@@ -174,8 +247,16 @@ export default function App() {
     setSelectedFormationId(null);
     setIsCustomYield(true);
     setCustomYieldInput('');
+    setUseYieldRange(false);
+    setYieldRangeLow('');
+    setYieldRangeBase('');
+    setYieldRangeHigh('');
+    setYieldRangeChoice('base');
     setNetRiseGwlInput('');
-    setApportionment(0);
+    setApportionmentInput('0');
+    setMeasurementStart('');
+    setMeasurementEnd('');
+    setAquiferCondition('unconfined');
     setAreaInfluenceInput('');
     setAreaSource('unset');
     setShowNotice(true);
@@ -184,10 +265,14 @@ export default function App() {
   const handleLoadExample = () => {
     setSelectedFormationId(null);
     setIsCustomYield(true);
-    setCustomYieldInput('0.0032');
-    setNetRiseGwlInput('5');
-    setApportionment(78);
-    setAreaInfluenceInput('282600');
+    setCustomYieldInput('0.10');
+    setUseYieldRange(false);
+    setNetRiseGwlInput('2');
+    setApportionmentInput('25');
+    setMeasurementStart('2024-01-01');
+    setMeasurementEnd('2024-12-31');
+    setAquiferCondition('unconfined');
+    setAreaInfluenceInput('10000');
     setAreaSource('manual');
     setShowNotice(true);
   };
@@ -299,7 +384,7 @@ export default function App() {
             Point Source Recharge Calculator
           </h1>
           <p className="text-sm text-slate-600 leading-relaxed max-w-2xl">
-            Estimate groundwater recharge per structure from groundwater level rise, specific yield, and area of influence — then map the influence zone, aggregate structures, analyse monitoring data, or model scenarios.
+            Estimate indicative groundwater storage change per structure from a dated groundwater-level change, specific yield, and area of influence — then map the influence zone, aggregate structures, analyse monitoring data, or model scenarios.
           </p>
         </div>
 
@@ -368,7 +453,7 @@ export default function App() {
             areaInfluenceM2={areaInfluence}
             netRiseGwl={netRiseGwl || 0}
             specificYield={specificYield}
-            apportionment={apportionment}
+            apportionment={apportionmentValue}
             onAreaChange={(area) => {
               setAreaInfluenceInput(area === null ? '' : String(Math.round(area)));
               setAreaSource(area === null ? 'unset' : 'gis-polygon');
@@ -377,7 +462,7 @@ export default function App() {
             onGenerateAssessment={() => setActiveView('calculator')}
           />
         ) : activeView === 'project' ? (
-          <ProjectWorkspace />
+          <ProjectWorkspace storageChangeM3={pointSourceRecharge} />
         ) : activeView === 'monitoring' ? (
           <MonitoringWorkspace
             specificYield={specificYield}
@@ -386,12 +471,14 @@ export default function App() {
           />
         ) : activeView === 'rainfall' ? (
           <RainfallWorkspace onNavigateToMonitoring={() => setActiveView('monitoring')} />
+        ) : activeView === 'prb' ? (
+          <PrbEventWorkspace />
         ) : activeView === 'lab' ? (
           <ModelLabWorkspace
             base={{
               specificYield: specificYield ?? 0,
               netRiseM: netRiseGwl ?? 0,
-              apportionmentPct: apportionment,
+              apportionmentPct: Number.isFinite(apportionment) ? apportionment : 0,
               areaInfluenceM2: areaInfluence ?? 0,
             }}
           />
@@ -402,13 +489,13 @@ export default function App() {
           {/* PRIMARY OUTPUT — leads the view so it stays visible while editing */}
           <section
             className="lg:col-span-12 bg-brand-navy text-white border border-brand-navy"
-            aria-label="Primary result: estimated groundwater storage change per structure"
+            aria-label="Primary result: indicative groundwater storage change per structure"
           >
             <div className="flex flex-col gap-4 px-5 py-4 sm:px-6 md:flex-row md:items-center md:justify-between">
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="text-[10px] font-bold uppercase tracking-[0.16em] text-sky-200/70">
-                    Estimated groundwater storage change (indicative)
+                    {resultHeading}
                   </span>
                   {isValid ? (
                     <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-amber-200">
@@ -431,7 +518,13 @@ export default function App() {
                     {isValid ? formatNumber(pointSourceRecharge || 0, 3) : '—'}
                   </motion.span>
                   <span className="font-mono text-base text-sky-200/70">m³</span>
-                  <span className="text-[11px] text-sky-200/50">per structure / year (under assumptions)</span>
+                  <span className="text-[11px] text-sky-200/50">
+                    {resultPeriodUnit} · per structure (under assumptions)
+                  </span>
+                </div>
+                <div className="mt-1 text-[10px] font-mono text-sky-200/55">
+                  Measurement period: {resultPeriodLabel}
+                  {measurementPeriod?.isFullYear ? ' · reported as m³/year because the input covers a full year.' : ''}
                 </div>
                 {isValid && (
                   <div className="mt-1 font-mono text-[11px] text-sky-100/70">
@@ -441,7 +534,7 @@ export default function App() {
                   </div>
                 )}
                 <p className="mt-2 text-[10px] text-sky-100/65 max-w-3xl">
-                  Not measured recharge and not proof of structure-attributable recharge. Use for screening only unless supported by site data and qualified hydrogeological review.
+                  Indicative groundwater storage change only. Not measured recharge and not proof of structure-attributable recharge. {isDecline ? 'A negative result indicates a groundwater storage decline. ' : ''}Use for screening only unless supported by site data and qualified hydrogeological review.
                 </p>
               </div>
 
@@ -561,7 +654,7 @@ export default function App() {
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div className="bg-white p-3 rounded-lg border border-slate-100">
                       <span className="block text-[10px] text-slate-400 uppercase tracking-widest font-bold">
-                        CGWB Recommended Yield (%)
+                        Indicative reference yield (%) — unverified
                       </span>
                       <span className="block text-base font-bold text-sky-700 font-mono mt-0.5">
                         {selectedFormation ? `${selectedFormation.recommendedYield.toFixed(1)}%` : 'Select formation'}
@@ -577,20 +670,167 @@ export default function App() {
                     </div>
                   </div>
                 )}
+
+                <div className="rounded-xl border border-slate-200 bg-white p-3 space-y-2">
+                  <label className="flex items-center gap-2 text-[11px] font-semibold text-slate-600">
+                    <input
+                      type="checkbox"
+                      checked={useYieldRange}
+                      onChange={(e) => setUseYieldRange(e.target.checked)}
+                      className="accent-sky-600"
+                    />
+                    Use a measured site-specific low / base / high range
+                  </label>
+                  {useYieldRange && (
+                    <>
+                      <p className="text-[10px] text-slate-400">
+                        Enter measured values as decimals. Select which value feeds the calculation. These are
+                        site-specific values, not the unverified reference table.
+                      </p>
+                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                        {([
+                          ['low', 'Low', yieldRangeLow, setYieldRangeLow],
+                          ['base', 'Base', yieldRangeBase, setYieldRangeBase],
+                          ['high', 'High', yieldRangeHigh, setYieldRangeHigh],
+                        ] as const).map(([id, label, value, setter]) => (
+                          <label
+                            key={id}
+                            className={`rounded-lg border p-2 space-y-1 cursor-pointer ${
+                              yieldRangeChoice === id ? 'border-sky-400 bg-sky-50' : 'border-slate-200'
+                            }`}
+                          >
+                            <span className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                              <input
+                                type="radio"
+                                name="yield-range-choice"
+                                checked={yieldRangeChoice === id}
+                                onChange={() => setYieldRangeChoice(id)}
+                                className="accent-sky-600"
+                              />
+                              {label} Sy
+                            </span>
+                            <input
+                              type="number"
+                              step="any"
+                              value={value}
+                              onChange={(e) => setter(e.target.value)}
+                              placeholder={id === 'base' ? '0.10' : id === 'low' ? '0.06' : '0.16'}
+                              className="w-full rounded border border-slate-200 px-2 py-1.5 text-xs font-mono focus:border-sky-400 focus:outline-none"
+                            />
+                          </label>
+                        ))}
+                      </div>
+                      <p className="text-[10px] text-sky-700 font-medium">
+                        Active value: {specificYield !== null ? specificYield : 'not set'} ({yieldRangeChoice})
+                      </p>
+                    </>
+                  )}
+                </div>
               </div>
 
-              {/* GROUP 02: WATER-LEVEL RISE */}
+              {/* GROUP 02: WATER-LEVEL CHANGE */}
               <div className="flex items-center gap-2 border-t border-slate-100 pt-5">
                 <span className="flex h-5 w-5 items-center justify-center bg-brand-navy font-mono text-[10px] font-bold text-white">02</span>
-                <span className="text-[11px] font-bold uppercase tracking-[0.14em] text-slate-500">Water-level rise</span>
+                <span className="text-[11px] font-bold uppercase tracking-[0.14em] text-slate-500">Water-level change and period</span>
               </div>
 
-              {/* INPUT 3: NET ANNUAL RISE IN GWL */}
+              {/* MEASUREMENT PERIOD */}
+              <div className="space-y-2">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center">
+                    <label className="text-xs font-bold text-slate-700 uppercase tracking-wider font-sans">
+                      Water-level measurement period
+                    </label>
+                    <Tooltip content={TOOLTIPS.measurementPeriod} id="tooltip-period" />
+                  </div>
+                  <span className="text-xs font-medium text-slate-400">Start and end dates</span>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label htmlFor="measurement-start" className="block text-[10px] text-slate-400 font-semibold uppercase tracking-wider mb-1">Start date</label>
+                    <input
+                      id="measurement-start"
+                      type="date"
+                      value={measurementStart}
+                      onChange={(e) => setMeasurementStart(e.target.value)}
+                      className={`w-full px-3 py-2.5 bg-white border rounded-xl text-sm font-mono focus:outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-100 transition-all ${
+                        validationErrors.measurementPeriod ? 'border-red-300 focus:border-red-500 focus:ring-red-500/20' : 'border-slate-200'
+                      }`}
+                    />
+                  </div>
+                  <div>
+                    <label htmlFor="measurement-end" className="block text-[10px] text-slate-400 font-semibold uppercase tracking-wider mb-1">End date</label>
+                    <input
+                      id="measurement-end"
+                      type="date"
+                      value={measurementEnd}
+                      onChange={(e) => setMeasurementEnd(e.target.value)}
+                      className={`w-full px-3 py-2.5 bg-white border rounded-xl text-sm font-mono focus:outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-100 transition-all ${
+                        validationErrors.measurementPeriod ? 'border-red-300 focus:border-red-500 focus:ring-red-500/20' : 'border-slate-200'
+                      }`}
+                    />
+                  </div>
+                </div>
+                {measurementPeriod && (
+                  <p className="text-[11px] text-slate-500 font-sans">
+                    {measurementPeriod.days} days selected. Results are reported in m³ for this period
+                    {measurementPeriod.isFullYear ? '; a full-year period may be described as m³/year.' : '. Do not describe them as m³/year unless the input covers a full year.'}
+                  </p>
+                )}
+                {validationErrors.measurementPeriod && (
+                  <p className="text-xs text-red-500 font-sans flex items-center gap-1">
+                    <AlertTriangle size={12} />
+                    {validationErrors.measurementPeriod}
+                  </p>
+                )}
+              </div>
+
+              {/* AQUIFER CONDITION */}
+              <div className="space-y-2">
+                <div className="flex items-center">
+                  <span className="text-xs font-bold text-slate-700 uppercase tracking-wider font-sans">Aquifer condition</span>
+                  <Tooltip content={TOOLTIPS.aquiferCondition} id="tooltip-aquifer-condition" />
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setAquiferCondition('unconfined')}
+                    className={`rounded-xl border px-3 py-2.5 text-left text-xs transition-colors cursor-pointer ${
+                      aquiferCondition === 'unconfined'
+                        ? 'border-sky-400 bg-sky-50 text-sky-900 font-semibold'
+                        : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300'
+                    }`}
+                  >
+                    Unconfined water table
+                    <span className="block text-[10px] font-normal text-slate-500 mt-0.5">Specific yield is applicable.</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setAquiferCondition('confined')}
+                    className={`rounded-xl border px-3 py-2.5 text-left text-xs transition-colors cursor-pointer ${
+                      aquiferCondition === 'confined'
+                        ? 'border-rose-400 bg-rose-50 text-rose-900 font-semibold'
+                        : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300'
+                    }`}
+                  >
+                    Confined / pressure head
+                    <span className="block text-[10px] font-normal text-slate-500 mt-0.5">Not valid for a specific-yield calculation.</span>
+                  </button>
+                </div>
+                {validationErrors.aquiferCondition && (
+                  <p className="text-xs text-red-500 font-sans flex items-center gap-1">
+                    <AlertTriangle size={12} />
+                    {validationErrors.aquiferCondition}
+                  </p>
+                )}
+              </div>
+
+              {/* INPUT 3: GROUNDWATER-LEVEL CHANGE */}
               <div className="space-y-2">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center">
                     <label htmlFor="net-rise-gwl" className="text-xs font-bold text-slate-700 uppercase tracking-wider font-sans">
-                      Net Annual Rise in GWL (Hr)
+                      Groundwater-level change over period (Δh)
                     </label>
                     <Tooltip content={TOOLTIPS.netRiseGwl} id="tooltip-rise" />
                   </div>
@@ -604,7 +844,7 @@ export default function App() {
                     className={`w-full px-4 py-2.5 bg-white border rounded-xl text-sm font-mono focus:outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-100 transition-all ${
                       validationErrors.netRiseGwl ? 'border-red-300 focus:border-red-500 focus:ring-red-500/20' : 'border-slate-200'
                     }`}
-                    placeholder="e.g. 5.0"
+                    placeholder="e.g. 2.0 or -0.4 for a decline"
                     value={netRiseGwlInput}
                     onChange={(e) => setNetRiseGwlInput(e.target.value)}
                   />
@@ -618,6 +858,11 @@ export default function App() {
                     {validationErrors.netRiseGwl}
                   </p>
                 )}
+                <p className="text-[10px] text-slate-400 font-sans">
+                  Enter the observed water-level change over the dated period. A negative value is retained and
+                  reported as a groundwater storage decline, not as zero recharge. Use the average change across
+                  mapped wells, not the maximum rise in a single bore.
+                </p>
               </div>
 
               {/* INPUT 4: RECHARGE STRUCTURE APPORTIONMENT */}
@@ -625,7 +870,7 @@ export default function App() {
                 <div className="flex items-center justify-between">
                   <div className="flex items-center">
                     <label className="text-xs font-bold text-slate-700 uppercase tracking-wider font-sans">
-                      Recharge Structure Apportionment (%)
+                      Assumed structure contribution (%)
                     </label>
                     <Tooltip content={TOOLTIPS.apportionment} id="tooltip-apportionment" />
                   </div>
@@ -634,14 +879,11 @@ export default function App() {
                       type="number"
                       min="0"
                       max="100"
-                      className="w-10 bg-transparent font-mono font-bold text-xs text-slate-800 text-center outline-none focus:ring-0 focus:ring-offset-0 border-none p-0"
-                      value={apportionment}
-                      onChange={(e) => {
-                        let val = parseInt(e.target.value);
-                        if (isNaN(val)) val = 0;
-                        setApportionment(Math.min(100, Math.max(0, val)));
-                      }}
-                      aria-label="Apportionment percentage value"
+                      step="any"
+                      className="w-14 bg-transparent font-mono font-bold text-xs text-slate-800 text-center outline-none focus:ring-0 focus:ring-offset-0 border-none p-0"
+                      value={apportionmentInput}
+                      onChange={(e) => setApportionmentInput(e.target.value)}
+                      aria-label="Assumed structure contribution percentage value"
                     />
                     <Percent size={12} className="text-slate-400" />
                   </div>
@@ -652,23 +894,33 @@ export default function App() {
                     type="range"
                     min="0"
                     max="100"
+                    step="0.1"
                     className="w-full h-2 bg-slate-100 hover:bg-slate-200 rounded-lg appearance-none cursor-pointer accent-sky-600 transition-colors focus:outline-none"
-                    value={apportionment}
-                    onChange={(e) => setApportionment(parseInt(e.target.value))}
-                    aria-label="Apportionment percentage slider"
+                    value={Math.min(100, Math.max(0, Number.isFinite(apportionment) ? apportionment : 0))}
+                    onChange={(e) => setApportionmentInput(e.target.value)}
+                    aria-label="Assumed structure contribution percentage slider"
                   />
                 </div>
 
-                <p className="text-[11px] text-slate-400 leading-relaxed font-sans">
-                  Percentage of annual groundwater level rise apportioned to recharge structures.
-                </p>
+                {validationErrors.apportionment ? (
+                  <p className="text-xs text-red-500 font-sans flex items-center gap-1">
+                    <AlertTriangle size={12} />
+                    {validationErrors.apportionment}
+                  </p>
+                ) : (
+                  <p className="text-[11px] text-slate-400 leading-relaxed font-sans">
+                    User assumption, not a measured attribution. Decimal values are retained (for example,
+                    25.5%). Compare nearby and control-well hydrographs, rainfall, pumping, and the pre-event
+                    water-level trend before using this percentage in a report.
+                  </p>
+                )}
               </div>
 
               {/* DERIVED VALUE FIELD: RISE IN GWL APPORTIONED */}
               <div className="bg-sky-50/40 p-4 border border-sky-100 rounded-xl space-y-1.5">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center text-xs text-sky-850 font-bold font-sans">
-                    <span>Rise in GWL Apportioned to Recharge Structures (Hr)</span>
+                    <span>Groundwater-level change apportioned to structures (Hr)</span>
                     <Tooltip content={TOOLTIPS.apportionedRise} id="tooltip-hr" />
                   </div>
                   <span className="text-[10px] text-sky-700 font-semibold uppercase tracking-wide">
@@ -682,7 +934,7 @@ export default function App() {
                   <span className="text-xs text-slate-500 font-sans">metres (m)</span>
                 </div>
                 <p className="text-[10px] text-sky-700/80 font-sans">
-                  Formula: Net Annual Rise in GWL ({formatNumber(netRiseGwl || 0, 2)}m) × Apportionment ({apportionment}%) / 100
+                  Formula: Groundwater-level change ({formatNumber(netRiseGwl || 0, 2)} m) × assumed contribution ({apportionmentInput || '0'}%) / 100
                 </p>
               </div>
 
@@ -747,7 +999,7 @@ export default function App() {
             <ReferencePanel
               specificYield={specificYield}
               netRiseGwl={netRiseGwl || 0}
-              apportionment={apportionment}
+              apportionment={apportionmentValue}
               apportionedRise={apportionedRise}
               areaInfluence={areaInfluence || 0}
               pointSourceRecharge={pointSourceRecharge}
@@ -755,6 +1007,8 @@ export default function App() {
               isCustomYield={isCustomYield}
               onSelectFormation={handleSelectFormation}
               isValid={isValid}
+              periodLabel={resultPeriodLabel}
+              isDecline={isDecline}
             />
           </div>
 
@@ -763,11 +1017,14 @@ export default function App() {
             <CalculationDetails
               specificYield={specificYield}
               netRiseGwl={netRiseGwl || 0}
-              apportionment={apportionment}
+              apportionment={apportionmentValue}
               apportionedRise={apportionedRise}
               areaInfluence={areaInfluence || 0}
               pointSourceRecharge={pointSourceRecharge}
               isValid={isValid}
+              periodLabel={resultPeriodLabel}
+              resultUnit={resultPeriodUnit}
+              isDecline={isDecline}
             />
           </div>
 
@@ -867,7 +1124,7 @@ export default function App() {
           <div className="flex flex-col sm:flex-row items-center justify-between gap-3 text-[11px] text-sky-200/60 font-sans">
             <p>© 2026 Waterloo Scale. All rights reserved.</p>
             <p>
-              Point Source Recharge Calculator — a Waterloo Scale product. Indicative storage-change screening; hydrogeological validation required.
+              Point Source Recharge Calculator — a Waterloo Scale product. Indicative groundwater storage-change screening; hydrogeological validation required.
             </p>
           </div>
         </div>
@@ -913,7 +1170,7 @@ export default function App() {
               <section className="space-y-2">
                 <h4 className="font-display font-bold text-slate-900">1. Methodology Overview</h4>
                 <p>
-                  This calculator applies a transparent storage-change equation to a user-defined groundwater-level rise and influence area. It is a screening tool for local recharge structures such as percolation tanks, check dams, and recharge shafts. It does not establish measured recharge, structure-attributable recharge, or regulatory compliance.
+                  This calculator applies a transparent storage-change equation to a dated, user-defined groundwater-level change and influence area. It is a screening tool for local recharge structures such as percolation tanks, check dams, and recharge shafts. It does not establish measured recharge, structure-attributable recharge, or regulatory compliance. The specific-yield equation applies to an unconfined water table; a pressure-head rise in a confined bore is not a valid input.
                 </p>
               </section>
 
@@ -923,7 +1180,7 @@ export default function App() {
                   <span className="text-[10px] text-slate-400 uppercase font-bold tracking-wider block mb-1">Standard Hydrology Model</span>
                   <span className="text-sky-700 font-bold text-sm">Q = Sy × Hr × A</span>
                   <p className="text-[11px] text-slate-500 mt-2">
-                    Where: Q is the indicative groundwater storage change (m³), Sy is the specific yield of the formation, Hr is the groundwater-level rise apportioned to the structure (m), and A is the plan area of influence (m²). The result requires hydrogeological validation.
+                    Where: Q is the indicative groundwater storage change (m³) for the selected measurement period, Sy is the specific yield of the formation, Hr is the groundwater-level change apportioned to the structure (m), and A is the plan area of influence (m²). A negative result is a storage decline. Report m³/year only when the input covers a full year. The result requires hydrogeological validation.
                   </p>
                 </div>
               </section>
@@ -935,10 +1192,10 @@ export default function App() {
                     <strong className="text-slate-800">Specific Yield (Sy):</strong> Represents the drainable porosity of the aquifer. In clayey aquifers, specific yield can be as low as 6%, while in sandy alluvial sands it can reach up to 16%. In massive hard rock, it averages below 0.3%.
                   </li>
                   <li>
-                    <strong className="text-slate-800">Recharge Apportionment (%):</strong> Not all observed seasonal groundwater rise is caused by the structures (some may reflect lateral inflow, rainfall infiltration, pumping changes, or other processes). Any apportionment is a user assumption and must be justified for the project. It does not by itself establish structure attribution.
+                    <strong className="text-slate-800">Assumed structure contribution (%):</strong> Not all observed groundwater-level change is caused by the structures (some may reflect lateral inflow, rainfall, pumping changes, or other processes). This percentage is a user assumption unless supported by monitoring. Compare nearby and control-well hydrographs, rainfall, pumping, and the pre-event trend, and use the average water-level change over the mapped area rather than the maximum rise in a single bore. It does not by itself establish structure attribution.
                   </li>
                   <li>
-                    <strong className="text-slate-800">Area of Influence (A):</strong> The zone surrounding the recharge shaft/tanks over which groundwater elevations are observed to show direct elevation rise due to percolation.
+                    <strong className="text-slate-800">Area of Influence (A):</strong> The zone surrounding the recharge shaft/tanks over which groundwater elevations are observed to respond. Overlapping influence areas must be identified and resolved before project totals are reported; until then, project totals are provisional.
                   </li>
                 </ul>
               </section>
@@ -946,7 +1203,7 @@ export default function App() {
               <section className="space-y-2">
                 <h4 className="font-display font-bold text-slate-900">4. Indicative Specific Yield Ranges</h4>
                 <p className="text-xs text-slate-500">
-                  Formation values shown in the reference dropdown are unverified reference values pending source review (see `CGWB_REFERENCE_REGISTER.md`). Do not cite them as official CGWB standards or use them as project defaults without verifying the primary source and aquifer conditions.
+                  Formation values shown in the reference dropdown are indicative reference values and remain unverified pending source review (see `CGWB_REFERENCE_REGISTER.md`). Do not cite them as official CGWB standards or use them as project defaults without verifying the primary source and aquifer conditions. Enter a site-specific value, or a measured low / base / high range, where available.
                 </p>
               </section>
             </div>

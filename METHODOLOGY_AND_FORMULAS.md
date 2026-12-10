@@ -22,16 +22,16 @@ It is **not** intended to establish compliance, entitlement, credit, or actual r
 | Symbol | Term | Unit | Meaning in this tool |
 |---|---|---|---|
 | `Sy` | Specific yield | dimensionless (0–1) | Drainable pore volume per unit aquifer volume, entered as a decimal (e.g. `0.16`, not `16`). |
-| `Net rise` | Net annual groundwater-level rise | m/year | Groundwater-level change used for the assessment. The source (observed, assumed, or derived from pre/post readings) must be documented. |
-| `Apportionment` | Recharge-structure apportionment | % (0–100) | User-assigned share of the net rise attributed to the structure(s). This is an assumption, not a measured quantity. |
-| `Hr` | Apportioned groundwater-level rise | m/year | `Net rise × Apportionment / 100`. |
-| `A` | Area of influence | m² | Plan area over which the rise is assumed to apply. Source may be manual or a GIS polygon. |
-| `Q` | Estimated groundwater storage change | m³/year | `Sy × Hr × A`. Reported as indicative storage change under the stated assumptions. |
+| `Δh` | Groundwater-level change over the measurement period | m | Observed change between the measurement start and end dates. A negative value is a water-level decline and is reported as a storage decline. |
+| `Contribution` | Assumed structure contribution | % (0–100) | User-assigned share of `Δh` attributed to the structure(s). This is an assumption unless supported by monitoring, not a measured quantity. Decimal values are retained. |
+| `Hr` | Apportioned groundwater-level change | m | `Δh × assumed contribution / 100`. |
+| `A` | Area of influence | m² | Plan area over which the change is assumed to apply. Source may be manual or a GIS polygon. |
+| `Q` | Indicative groundwater storage change | m³ for the selected period | `Sy × Hr × A`. Reported as indicative storage change under the stated assumptions. Use m³/year only when the input represents a full year. |
 
 ## 3. Implemented equations
 
 ```text
-Hr = Net rise × Apportionment / 100
+Hr = Δh × assumed contribution / 100
 Q  = Sy × Hr × A
 ```
 
@@ -47,8 +47,10 @@ Reference implementation: `src/lib/recharge.ts`.
 ## 4. Input validation implemented in code
 
 - `Sy` must be a finite number greater than 0 and at most 1.
-- `Net rise` must be finite and at least 0.
-- `Apportionment` must be between 0 and 100 inclusive.
+- `Δh` must be finite. Negative values are accepted and reported as a storage decline; they are not replaced by zero.
+- Measurement start and end dates are required, and the end date must be after the start date.
+- The aquifer condition must be unconfined for this specific-yield calculation. A confined pressure-head rise is rejected.
+- The assumed structure contribution must be between 0 and 100 inclusive. Decimal values (for example, 25.5%) are retained; values outside the range show an error and are not silently clamped.
 - `Area of influence` must be finite and greater than 0.
 - Invalid or missing inputs yield no calculated output.
 
@@ -59,8 +61,10 @@ For each reported calculation, record:
 - project/site name and location;
 - calculation date and preparer;
 - aquifer unit and basis for `Sy`;
-- measurement period, method, datum, and units for groundwater-level rise;
-- basis for the apportionment assumption;
+- measurement start and end dates, method, datum, and units for groundwater-level change;
+- aquifer condition (unconfined water table is required for `Sy`);
+- basis for the assumed structure contribution, including nearby/control-well hydrographs, rainfall, pumping, and pre-event trend;
+- evidence that the water-level change is averaged over the mapped area rather than taken from the maximum rise in a single bore;
 - area source: manual survey, GIS polygon, or other documented method;
 - any quality-control exclusions;
 - reviewer and review date.
@@ -84,9 +88,9 @@ Acceptable wording:
 ## 7. Hydrogeological limitations
 
 - Specific yield is scale-dependent and should be justified for the aquifer volume affected.
-- A single groundwater-level rise value may not represent the influence area uniformly.
-- Apportionment can materially change the result and is not objectively measured by this tool.
-- Influence-area geometry and overlap between structures are not automatically validated for double-counting.
+- A single groundwater-level change value may not represent the influence area uniformly. Use the average change across mapped wells, not the maximum rise in one bore.
+- The assumed structure contribution can materially change the result and is not objectively measured by this tool.
+- Influence-area geometry and overlap between structures are not automatically validated for double-counting. Project totals are therefore marked provisional until overlaps are identified and resolved.
 - Pumping, evapotranspiration, lateral flow, recharge from other sources, and boundary conditions are not represented in the basic calculation.
 - Observed water-level change is not, by itself, proof of structure performance.
 - Long-term climate variability and land-use change are not separated by the basic calculator.
@@ -97,12 +101,14 @@ Monitoring and rainfall modules provide descriptive statistics, trend/seasonal s
 
 ## 9. MODFLOW / numerical model lab
 
-The Model Lab can call a local Python/MODFLOW bridge. Depending on local configuration, the engine may be:
+The Model Lab requires local setup. The hosted/public Python/MODFLOW API is not operational (the live review returned HTTP 404), and no benchmark simulation has passed. The interface therefore displays **Local setup required** instead of claiming a validated model.
 
-- `MODFLOW 6 / FloPy` when FloPy and the MODFLOW 6 executable are available;
+Depending on local configuration, the engine may be:
+
+- `MODFLOW 6 / FloPy` when FloPy and the MODFLOW 6 executable are available locally;
 - a NumPy/SciPy finite-difference screening preview otherwise.
 
-The preview is not a calibrated MODFLOW model and must not be presented as such. Users must check engine status, convergence, mass balance, and boundary-condition assumptions before using results.
+The preview is not a calibrated MODFLOW model and must not be presented as such. Users must complete local setup, run a benchmark, and check convergence, mass balance, and boundary-condition assumptions before using results. A separate recharge-bore/PRB event reconciliation panel reports filter-media capacity, metered volume entering the bore, and estimated aquifer storage change independently; it does not merge them into one "recharge" figure.
 
 ## 10. Tests
 
@@ -110,11 +116,13 @@ The preview is not a calibrated MODFLOW model and must not be presented as such.
 
 - `Hr` calculation;
 - `Q` calculation and unit conversions;
-- rejection of invalid `Sy`, negative rise, invalid apportionment, and non-positive area;
+- retention of decimal contribution values (for example, 25.5% gives 510 m³ for the review example, not 500 m³);
+- reporting of negative water-level change as a negative storage change (decline), not zero recharge;
+- rejection of invalid `Sy`, invalid contribution, and non-positive area;
 - explicit behaviour at the legacy `49,514,571 m²` area value (a much larger result; the pure calculation does not substitute `282600`).
 
 Passing tests verify arithmetic only. They do **not** validate hydrogeological assumptions.
 
 ## 11. Reference status
 
-Formation/reference values currently shown in the interface must not be cited as verified CGWB values until their publication details are confirmed. See `CGWB_REFERENCE_REGISTER.md`.
+Formation/reference values currently shown in the interface are labelled as indicative reference values and must not be cited as verified CGWB values until their publication details are confirmed. See `CGWB_REFERENCE_REGISTER.md`. Users who need site-specific work should enter a measured value or a measured low/base/high range in Custom mode.

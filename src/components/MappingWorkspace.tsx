@@ -50,6 +50,7 @@ import {
   saveLocalSite,
   saveRemoteSite,
 } from '../lib/storage';
+import { createProject, getMe, listProjects, login, logout, register, type AuthUser, type ProjectSummary } from '../lib/auth';
 
 interface MappingWorkspaceProps {
   areaInfluenceM2: number | null;
@@ -105,6 +106,16 @@ export default function MappingWorkspace({
   const [selectedWellId, setSelectedWellId] = useState<string | null>(null);
   const [syncStatus, setSyncStatus] = useState('Saved locally');
   const [dataMessage, setDataMessage] = useState<{ tone: 'ok' | 'error'; text: string } | null>(null);
+  const [user, setUser] = useState<AuthUser | null>(null);
+  const [projects, setProjects] = useState<ProjectSummary[]>([]);
+  const [projectId, setProjectId] = useState<string | null>(() => localStorage.getItem('gw-selected-project-id'));
+  const [authMode, setAuthMode] = useState<'login' | 'register'>('login');
+  const [authBusy, setAuthBusy] = useState(false);
+  const [authError, setAuthError] = useState<string | null>(null);
+  const [authEmail, setAuthEmail] = useState('');
+  const [authPassword, setAuthPassword] = useState('');
+  const [authName, setAuthName] = useState('');
+  const [newProjectName, setNewProjectName] = useState('');
   const [coordLat, setCoordLat] = useState('');
   const [coordLng, setCoordLng] = useState('');
   const [coordError, setCoordError] = useState<string | null>(null);
@@ -135,14 +146,15 @@ export default function MappingWorkspace({
 
   useEffect(() => {
     saveLocalSite(site);
-    setSyncStatus(apiConfigured ? 'Saving…' : 'Saved locally');
-    if (!apiConfigured) return;
+    if (!apiConfigured) { setSyncStatus('Saved locally'); return; }
+    if (!user || !projectId) { setSyncStatus(user ? 'Select a project to sync' : 'Sign in to sync'); return; }
+    setSyncStatus('Saving…');
     const handle = window.setTimeout(async () => {
-      const result = await saveRemoteSite(site);
+      const result = await saveRemoteSite(site, projectId);
       setSyncStatus(result.message);
     }, 800);
     return () => window.clearTimeout(handle);
-  }, [site]);
+  }, [site, user, projectId]);
 
   const updateSite = (updater: (prev: RechargeSite) => RechargeSite) => {
     setSite((prev) => ({ ...updater(prev), updatedAt: new Date().toISOString() }));
@@ -377,14 +389,59 @@ export default function MappingWorkspace({
     setDataMessage({ tone: 'ok', text: 'GeoJSON exported.' });
   };
 
-  const handleLoadRemote = async () => {
-    const remote = await loadRemoteSite();
-    if (!remote) {
-      setDataMessage({ tone: 'error', text: 'No site found in PostGIS (or the API is not configured).' });
-      return;
+  const handleAuth = async () => {
+    setAuthBusy(true);
+    setAuthError(null);
+    try {
+      const nextUser = authMode === 'login'
+        ? await login(authEmail, authPassword)
+        : await register({ email: authEmail, password: authPassword, displayName: authName || authEmail });
+      setUser(nextUser);
+      const ps = await listProjects();
+      setProjects(ps);
+      const selected = ps[0]?.id ?? null;
+      setProjectId(selected);
+      if (selected) localStorage.setItem('gw-selected-project-id', selected);
+      else localStorage.removeItem('gw-selected-project-id');
+      setAuthPassword('');
+      setDataMessage({ tone: 'ok', text: authMode === 'login' ? 'Signed in.' : 'Account created and signed in.' });
+    } catch (error) {
+      setAuthError(error instanceof Error ? error.message : 'Authentication failed.');
+    } finally {
+      setAuthBusy(false);
     }
+  };
+
+  const handleLogout = async () => {
+    try { await logout(); } catch { /* ignore */ }
+    setUser(null);
+    setProjects([]);
+    setProjectId(null);
+    localStorage.removeItem('gw-selected-project-id');
+    setSyncStatus('Signed out — local only');
+  };
+
+  const handleCreateProject = async () => {
+    if (!newProjectName.trim()) return;
+    try {
+      const project = await createProject(newProjectName.trim());
+      const ps = await listProjects();
+      setProjects(ps);
+      setProjectId(project.id);
+      localStorage.setItem('gw-selected-project-id', project.id);
+      setNewProjectName('');
+      setDataMessage({ tone: 'ok', text: `Project "${project.name}" created.` });
+    } catch (error) {
+      setDataMessage({ tone: 'error', text: error instanceof Error ? error.message : 'Could not create project.' });
+    }
+  };
+
+  const handleLoadRemote = async () => {
+    if (!projectId) { setDataMessage({ tone: 'error', text: 'Select a project first.' }); return; }
+    const remote = await loadRemoteSite(projectId);
+    if (!remote) { setDataMessage({ tone: 'error', text: 'No saved site found for this project, or access is unavailable.' }); return; }
     setSite(remote);
-    setDataMessage({ tone: 'ok', text: 'Loaded latest site from PostGIS.' });
+    setDataMessage({ tone: 'ok', text: 'Loaded project site from the server database.' });
   };
 
   const appliedRise = netRiseGwl || 0;
@@ -422,6 +479,41 @@ export default function MappingWorkspace({
         </div>
       </div>
 
+
+      {apiConfigured && (
+        <div className="bg-white border border-slate-200 rounded-xl p-4 space-y-3">
+          <div className="flex items-center justify-between gap-3">
+            <div>
+              <h3 className="text-sm font-bold text-slate-800">Project access</h3>
+              <p className="text-[11px] text-slate-500">Server sync is project-scoped and requires sign-in. Browser local storage is not a backup.</p>
+            </div>
+            {user && <button onClick={handleLogout} className="text-xs text-slate-500 hover:text-slate-800">Sign out</button>}
+          </div>
+          {!user ? (
+            <div className="grid grid-cols-1 md:grid-cols-4 gap-2 items-end">
+              <label className="text-xs text-slate-600">Email<input className="mt-1 w-full border rounded px-2 py-1.5" value={authEmail} onChange={e=>setAuthEmail(e.target.value)} /></label>
+              {authMode==='register' && <label className="text-xs text-slate-600">Name<input className="mt-1 w-full border rounded px-2 py-1.5" value={authName} onChange={e=>setAuthName(e.target.value)} /></label>}
+              <label className="text-xs text-slate-600">Password<input type="password" className="mt-1 w-full border rounded px-2 py-1.5" value={authPassword} onChange={e=>setAuthPassword(e.target.value)} /></label>
+              <div className="flex gap-2">
+                <button disabled={authBusy} onClick={handleAuth} className="px-3 py-1.5 rounded bg-sky-700 text-white text-xs font-semibold disabled:opacity-50">{authBusy?'Please wait…':(authMode==='login'?'Sign in':'Create account')}</button>
+                <button onClick={()=>setAuthMode(authMode==='login'?'register':'login')} className="px-3 py-1.5 rounded border text-xs">{authMode==='login'?'Register':'Use sign in'}</button>
+              </div>
+              {authError && <div className="md:col-span-4 text-xs text-red-600">{authError}</div>}
+              <div className="md:col-span-4 text-[11px] text-amber-700">First registered account becomes admin when the database has no users.</div>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-4 gap-2 items-end">
+              <div className="text-xs text-slate-600">Signed in as <span className="font-semibold text-slate-800">{user.displayName}</span> <span className="text-slate-400">({user.role})</span></div>
+              <label className="text-xs text-slate-600">Project<select className="mt-1 w-full border rounded px-2 py-1.5" value={projectId ?? ''} onChange={e=>{const v=e.target.value||null; setProjectId(v); if(v) localStorage.setItem('gw-selected-project-id',v); else localStorage.removeItem('gw-selected-project-id');}}>
+                <option value="">Select project…</option>
+                {projects.map(p=><option key={p.id} value={p.id}>{p.name} ({p.role})</option>)}
+              </select></label>
+              <label className="text-xs text-slate-600">New project<input className="mt-1 w-full border rounded px-2 py-1.5" value={newProjectName} onChange={e=>setNewProjectName(e.target.value)} placeholder="Project name" /></label>
+              <div className="flex gap-2"><button onClick={handleCreateProject} className="px-3 py-1.5 rounded border text-xs">Create project</button><button onClick={handleLoadRemote} className="px-3 py-1.5 rounded border text-xs">Load server copy</button></div>
+            </div>
+          )}
+        </div>
+      )}
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-5 items-start">
         {/* MAP COLUMN */}
         <div className="xl:col-span-8 space-y-3">
@@ -662,7 +754,7 @@ export default function MappingWorkspace({
                 <span className="font-mono text-slate-100">{formatNumber(appliedRise, 2)} m</span>
               </div>
               <div className="flex items-center justify-between text-slate-300">
-                <span>Measured net rise</span>
+                <span>Measured water-level change</span>
                 <span className="font-mono text-emerald-300">
                   {netRiseResult.netRise !== null
                     ? `${netRiseResult.netRise > 0 ? '+' : ''}${formatNumber(netRiseResult.netRise, 2)} m`
@@ -675,7 +767,7 @@ export default function MappingWorkspace({
               </div>
               <div className="h-px bg-white/10 my-1" />
               <div className="flex items-end justify-between">
-                <span className="text-slate-300">Estimated storage change (Q)</span>
+                <span className="text-slate-300">Indicative storage change (Q)</span>
                 <span className="font-mono text-emerald-400 font-bold text-lg">
                   {formatNumber(previewRecharge, 2)} m³
                 </span>
@@ -688,12 +780,12 @@ export default function MappingWorkspace({
               className="w-full inline-flex items-center justify-center gap-1.5 bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-bold py-2 rounded-xl transition-colors cursor-pointer"
             >
               <CheckCircle2 size={14} />
-              Generate recharge assessment
+              Generate storage-change assessment
             </button>
             <p className="text-[10px] text-slate-400 leading-relaxed">
               {netRiseResult.netRise !== null
                 ? 'Uses average rise from paired pre/post readings (screening only; attribution/confounders not assessed).'
-                : 'Add pre- and post-monsoon readings to a well to derive a net rise estimate. No attribution is inferred.'}
+                : 'Add pre- and post-monsoon readings to a well to derive a water-level change. No attribution is inferred.'}
             </p>
           </div>
 

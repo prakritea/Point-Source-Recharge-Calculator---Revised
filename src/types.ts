@@ -432,23 +432,31 @@ export const TOOLTIPS: Record<string, TooltipInfo> = {
     description: 'The ratio of the volume of water that an aquifer releases by gravity to the total volume of the aquifer (dimensionless).'
   },
   netRiseGwl: {
-    title: 'Net Annual Rise in GWL',
-    description: 'The annual increase in groundwater level considered for recharge assessment, measured in metres (m).'
+    title: 'Groundwater-level change over period (Δh)',
+    description: 'The observed change in groundwater level between the measurement start and end dates, in metres (m). Negative values indicate a water-level decline and are reported as a groundwater storage decline. Specific yield applies to an unconfined water table; a pressure-head rise in a confined bore is not a valid input.'
+  },
+  measurementPeriod: {
+    title: 'Water-level measurement period',
+    description: 'The start and end dates of the water-level observations. Results are reported in m³ for this period. Report m³/year only when the input represents a full year.'
+  },
+  aquiferCondition: {
+    title: 'Aquifer condition',
+    description: 'Specific yield and this storage-change equation apply to an unconfined water table. A pressure-head rise in a confined bore should not be used as the input.'
   },
   apportionment: {
-    title: 'Recharge Structure Apportionment (%)',
-    description: 'The percentage of annual groundwater level rise attributed to recharge structures.'
+    title: 'Assumed structure contribution (%)',
+    description: 'The share of observed groundwater-level change assumed to be attributable to the recharge structures. This is a user assumption unless supported by monitoring (nearby and control wells, rainfall, pumping, and pre-event trend). Decimal values are retained.'
   },
   apportionedRise: {
-    title: 'Rise in GWL Apportioned to Recharge Structures (Hr)',
-    description: 'The net annual rise in groundwater level that is specifically credited/apportioned to these structures (Hr = Rise × Apportionment / 100).'
+    title: 'Apportioned groundwater-level change (Hr)',
+    description: 'The groundwater-level change specifically credited to these structures under the user assumption (Hr = Δh × assumed contribution / 100).'
   },
   areaInfluence: {
     title: 'Area of Influence of Structure (A)',
     description: 'The estimated plan surface area in square metres (m²) influenced by the groundwater recharge structure.'
   },
   pointSourceRecharge: {
-    title: 'Estimated groundwater storage change per structure (Q)',
+    title: 'Indicative groundwater storage change per structure (Q)',
     description: 'Indicative groundwater storage-change volume in cubic metres (m³) computed as Sy × Hr × A under user-supplied assumptions. Not measured recharge and not proof of structure-attributable recharge.'
   }
 };

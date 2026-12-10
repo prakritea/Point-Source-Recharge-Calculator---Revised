@@ -68,7 +68,7 @@ export default function FormationDropdown({
   const handleSelect = (id: string | null) => {
     onSelect(id);
     if (id !== null) {
-      onToggleCustom(false); // Automatically use CGWB recommendations when selected
+      onToggleCustom(false); // Use the indicative reference value when a formation is selected
     }
     setIsOpen(false);
     setSearchQuery('');
@@ -77,7 +77,7 @@ export default function FormationDropdown({
   return (
     <div className="relative w-full" ref={dropdownRef} id="formation-dropdown-container">
       <label className="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2 font-sans">
-        Geological Formation (CGWB Database)
+        Geological Formation (indicative reference values — unverified)
       </label>
 
       {/* Dropdown Button */}
@@ -91,7 +91,7 @@ export default function FormationDropdown({
       >
         <span className="block truncate font-sans text-sm font-medium text-slate-800">
           {isCustomYield
-            ? 'Custom Specific Yield Mode Enabled'
+            ? 'Custom / site-specific Specific Yield mode'
             : selectedFormation
             ? selectedFormation.name
             : 'Select Geological Formation...'}
@@ -99,7 +99,7 @@ export default function FormationDropdown({
         <div className="flex items-center gap-2 ml-2 text-slate-400">
           {!isCustomYield && selectedFormation && (
             <span className="text-xs bg-sky-50 text-sky-700 px-2 py-0.5 rounded font-mono font-medium">
-              Sy: {selectedFormation.recommendedYield}%
+              Ref. Sy: {selectedFormation.recommendedYield}%
             </span>
           )}
           <ChevronDown size={18} className={`transition-transform duration-200 ${isOpen ? 'rotate-180' : ''}`} />

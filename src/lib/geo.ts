@@ -11,6 +11,9 @@ import type {
   RechargeSite,
 } from '../types';
 
+export const GEO_CRS_NAME = 'EPSG:4326 (WGS 84 longitude/latitude)';
+export const GEO_CRS_NOTE = 'Coordinates are interpreted as WGS 84 decimal degrees. Area is computed geodesically by Turf.js over WGS 84.';
+
 export function latLngsToRing(points: LatLng[]): number[][] {
   if (points.length === 0) return [];
   const ring = points.map((p) => [p.lng, p.lat]);
@@ -233,7 +236,7 @@ export function newId(): string {
   return `id-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
 }
 
-export function buildSiteGeoJson(site: RechargeSite): FeatureCollection {
+export function buildSiteGeoJson(site: RechargeSite): FeatureCollection & { crs?: unknown } {
   const features: Feature[] = [];
   if (site.influencePolygon) {
     features.push({

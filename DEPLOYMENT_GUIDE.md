@@ -41,10 +41,11 @@ See `.env.example` for the current set. Expected variables include:
 | `PG_POOL_MAX` | PostgreSQL pool size | Optional |
 | `PORT` | API port (default 3001) | Optional |
 | `CORS_ORIGIN` | Restrict CORS | Recommended in production |
-| `API_KEY` | Require `X-API-Key` or bearer token on `/api/*` | Strongly recommended |
-| `VITE_API_KEY` | Browser build credential matching `API_KEY` | Required when `API_KEY` is set |
+| `SESSION_COOKIE_NAME` | HttpOnly session cookie name (default `wr_session`) | Optional |
+| `SESSION_DAYS` | Session lifetime in days (default 14) | Optional |
+| `SECURE_COOKIES` | Set `true` behind HTTPS | Required in production |
 
-`VITE_API_KEY` is embedded in browser JavaScript. It is only a stopgap for trusted/internal deployments; it is not user authentication or per-project authorization.
+Authentication uses HttpOnly cookie sessions. There is no browser-embedded API key. User roles and project membership are enforced by the API; admin bootstrap, password reset, email verification, and rate limiting remain product/security decisions.
 
 Never commit real credentials or `.env` values.
 
@@ -114,7 +115,7 @@ If the PostGIS API is used, schedule tested database backups and restoration dri
 
 ## 8. Security checklist before public deployment
 
-- [ ] Add user authentication and role-based authorization (shared `API_KEY` is only a stopgap).
+- [ ] Complete admin bootstrap, password reset, email verification, CSRF, and rate limiting for the session-auth model.
 - [ ] Add project/tenant isolation.
 - [ ] Restrict CORS to trusted origins.
 - [ ] Add rate limiting; request-size limit is currently 5 MB.

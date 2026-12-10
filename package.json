@@ -12,7 +12,10 @@
     "preview": "vite preview",
     "clean": "rm -rf dist server.js",
     "lint": "tsc --noEmit",
-    "test": "tsx scripts/recharge.test.ts"
+    "test": "tsx scripts/recharge.test.ts",
+    "db:migrate": "node scripts/db-migrate.mjs",
+    "db:backup": "node scripts/db-backup.mjs",
+    "db:restore": "node scripts/db-restore.mjs --"
   },
   "dependencies": {
     "@google/genai": "^2.4.0",

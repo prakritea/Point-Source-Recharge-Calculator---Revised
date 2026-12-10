@@ -57,15 +57,33 @@ assert.equal(
   }),
   null
 );
-assert.equal(
-  calculateStorageChangeM3({
-    specificYield: 0.1,
-    netRiseM: -1,
-    apportionmentPct: 78,
-    areaInfluenceM2: 282600,
-  }),
-  null
-);
+const decline = calculateStorageChangeM3({
+  specificYield: 0.1,
+  netRiseM: -1,
+  apportionmentPct: 78,
+  areaInfluenceM2: 282600,
+});
+assert.ok(decline !== null);
+assert.ok(decline < 0);
+const reviewExample = calculateRechargeVolumes({
+  specificYield: 0.1,
+  netRiseM: 2,
+  apportionmentPct: 25,
+  areaInfluenceM2: 10_000,
+});
+assert.ok(reviewExample);
+approx(reviewExample.storageChangeM3, 500);
+approx(reviewExample.litres, 500_000);
+
+const decimalContribution = calculateStorageChangeM3({
+  specificYield: 0.1,
+  netRiseM: 2,
+  apportionmentPct: 25.5,
+  areaInfluenceM2: 10_000,
+});
+assert.ok(decimalContribution !== null);
+approx(decimalContribution, 510);
+
 assert.equal(
   calculateStorageChangeM3({
     specificYield: 0.1,

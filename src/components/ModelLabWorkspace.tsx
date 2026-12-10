@@ -30,7 +30,7 @@ export default function ModelLabWorkspace({ base }: ModelLabWorkspaceProps) {
     {
       id: 'model',
       label: 'Numerical model',
-      description: 'FloPy / MODFLOW 6 lab',
+      description: 'Local setup required',
       Icon: FlaskConical,
     },
   ];
@@ -42,11 +42,11 @@ export default function ModelLabWorkspace({ base }: ModelLabWorkspaceProps) {
           <div className="space-y-1.5 max-w-2xl">
             <span className="inline-flex items-center gap-1.5 text-brand-blue text-[10px] font-bold uppercase tracking-[0.14em]">
               <Sparkles size={11} />
-              Advanced groundwater modelling
+              Advanced groundwater modelling · Local setup required
             </span>
             <h2 className="font-display font-bold text-slate-900 text-xl">Model Lab</h2>
             <p className="text-xs text-slate-500 leading-relaxed">
-              Move beyond a single recharge volume: compare engineering scenarios, interpret a layered aquifer in 2D and 3D, and run a transient groundwater flow model through the Python bridge.
+              Compare engineering scenarios and interpret a layered aquifer in 2D and 3D. The numerical MODFLOW lab requires a local Python bridge and a benchmark simulation; the hosted/public model API is not operational, so MODFLOW results are not available until local setup and benchmarking are completed.
             </p>
           </div>
           <div className="grid grid-cols-3 gap-2 text-center shrink-0">

@@ -30,7 +30,7 @@ npm run db:init
 npm run server
 ```
 
-See `.env.example` for `DATABASE_URL`, `API_KEY`, `VITE_API_KEY`, `CORS_ORIGIN`, and MODFLOW settings.
+See `.env.example` for `DATABASE_URL`, session-auth settings (`SESSION_COOKIE_NAME`, `SESSION_DAYS`, `SECURE_COOKIES`), `CORS_ORIGIN`, and MODFLOW settings.
 
 ## Commands
 

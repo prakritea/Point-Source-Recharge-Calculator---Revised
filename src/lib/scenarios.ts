@@ -187,12 +187,12 @@ export async function exportScenarioComparison(set: ScenarioSet): Promise<void> 
     'Scenario',
     'Structures',
     'Specific Yield (Sy)',
-    'Net Rise (m)',
-    'Apportionment (%)',
-    'Effective Rise (m)',
+    'Groundwater-level change (m)',
+    'Assumed contribution (%)',
+    'Apportioned change (m)',
     'Area of Influence (m²)',
-    'Recharge per Structure (m³)',
-    'Total Recharge (m³)',
+    'Indicative storage change per structure (m³)',
+    'Total indicative storage change (m³)',
     'Δ per Structure (m³)',
     'Δ Total (m³)',
     'Change vs Baseline (%)',
@@ -221,8 +221,8 @@ export async function exportScenarioComparison(set: ScenarioSet): Promise<void> 
     ['Item', 'Value'],
     ['Scenario set', set.name],
     ['Baseline', results[0]?.name ?? '—'],
-    ['Formula', 'Recharge per structure = Sy × (Net rise × Apportionment / 100) × Area of influence'],
-    ['Total recharge', 'Recharge per structure × number of structures'],
+    ['Formula', 'Indicative storage change per structure = Sy × (Δh × assumed contribution / 100) × area of influence'],
+    ['Total indicative storage change', 'Per-structure value × number of structures (provisional until overlap is reviewed)'],
     [
       'Caveat',
       'These are volumetric screening estimates, not simulated groundwater heads. Use the Numerical Model tab for a flow-model preview.',
@@ -231,5 +231,5 @@ export async function exportScenarioComparison(set: ScenarioSet): Promise<void> 
   assumptions['!cols'] = [{ wch: 24 }, { wch: 110 }];
   XLSX.utils.book_append_sheet(workbook, assumptions, 'Assumptions');
 
-  XLSX.writeFile(workbook, 'groundwater-recharge-scenarios.xlsx');
+  XLSX.writeFile(workbook, 'groundwater-storage-change-scenarios.xlsx');
 }

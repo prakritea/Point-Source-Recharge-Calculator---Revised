@@ -98,7 +98,7 @@
 
 ## 7. Backend / persistence / security audit
 
-- **Auth:** optional shared `API_KEY` guard for `/api/*` (`server/index.ts`); no user accounts, roles, or per-project authorization.
+- **Auth:** session-cookie authentication with user roles and project membership (`server/auth.ts`, `server/index.ts`); admin bootstrap, password reset, email verification, CSRF, and rate limiting remain outstanding.
 - **Project isolation:** none. Global latest-site endpoint; any UUID GET/PUT/DELETE once the shared key is accepted.
 - **CORS:** configurable via `CORS_ORIGIN`; still defaults to `*` with a startup warning (`server/index.ts`).
 - **Headers:** `x-powered-by` disabled; basic `nosniff` and referrer-policy headers added.

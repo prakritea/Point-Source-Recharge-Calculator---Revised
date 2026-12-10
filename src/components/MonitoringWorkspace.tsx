@@ -339,7 +339,7 @@ export default function MonitoringWorkspace({
     setSelectedWellId(sample.wells[0]?.id ?? null);
     setStatus({
       tone: 'info',
-      text: 'DEMONSTRATION DATA loaded (synthetic). Do not use for project reporting or recharge claims.',
+      text: 'DEMONSTRATION DATA loaded (synthetic). Do not use for project reporting or storage-change claims.',
     });
   };
 
@@ -746,7 +746,7 @@ export default function MonitoringWorkspace({
             <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
               <h3 className="font-display font-bold text-slate-800 text-sm flex items-center gap-2">
                 <Gauge size={16} className="text-indigo-600" />
-                Recharge before vs after construction
+                Indicative storage change before vs after construction
               </h3>
               <span className="text-[10px] font-mono text-slate-400">
                 {dataset.constructionDate ? formatMonth(dataset.constructionDate) : 'Construction date not set'}
@@ -758,8 +758,9 @@ export default function MonitoringWorkspace({
                 <CalendarRange size={26} className="mx-auto text-slate-300 mb-2" />
                 <p className="text-sm font-medium text-slate-500">Set a construction date above.</p>
                 <p className="text-xs text-slate-400 mt-1">
-                  Seasonal recharge is compared before and after recharge works. The construction year is
-                  excluded from both periods.
+                  Seasonal groundwater storage change is compared before and after recharge works. The construction year is
+                  excluded from both periods. Compare nearby and control wells, and account for rainfall, pumping, and the
+                  pre-event trend before attributing any change to the structures.
                 </p>
               </div>
             ) : beforeAfter.beforeRise === null && beforeAfter.afterRise === null ? (
@@ -797,7 +798,7 @@ export default function MonitoringWorkspace({
                         ? `${formatNumber(beforeAfter.beforeRecharge, 0)} m³`
                         : '—'}
                     </p>
-                    <p className="text-[9px] text-slate-400">estimated recharge</p>
+                    <p className="text-[9px] text-slate-400">indicative storage change</p>
                   </div>
 
                   <div className="rounded-xl border border-indigo-200 bg-indigo-50/50 p-3">
@@ -821,7 +822,7 @@ export default function MonitoringWorkspace({
                         ? `${formatNumber(beforeAfter.afterRecharge, 0)} m³`
                         : '—'}
                     </p>
-                    <p className="text-[9px] text-indigo-400">estimated recharge</p>
+                    <p className="text-[9px] text-indigo-400">indicative storage change</p>
                   </div>
 
                   <div
@@ -883,11 +884,18 @@ export default function MonitoringWorkspace({
                     </button>
                   </div>
                 ) : (
-                  <p className="mt-3 text-[10px] text-slate-400">
-                    Recharge = Sy × average seasonal rise × area ({formatNumber(areaInfluenceM2, 0)} m²).
-                    Uses Sy = {specificYield.toFixed(3)}. The construction year is excluded from both
-                    periods.
-                  </p>
+                  <div className="mt-3 space-y-1 text-[10px] text-slate-400">
+                    <p>
+                      Indicative storage change = Sy × average seasonal rise × area ({formatNumber(areaInfluenceM2, 0)} m²).
+                      Uses Sy = {specificYield.toFixed(3)}. The construction year is excluded from both
+                      periods.
+                    </p>
+                    <p className="text-amber-700">
+                      Before DPR use, reconcile one monitored rainfall event with a water balance (rainfall volume,
+                      inflow, overflow, metered bore volume, and storage change). This screen does not perform that
+                      reconciliation automatically.
+                    </p>
+                  </div>
                 )}
               </>
             )}

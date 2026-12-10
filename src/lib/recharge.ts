@@ -28,9 +28,10 @@ export function calculateStorageChangeM3(inputs: RechargeInputs): number | null 
     return null;
   }
   if (specificYield <= 0 || specificYield > 1) return null;
-  if (netRiseM < 0) return null;
   if (apportionmentPct < 0 || apportionmentPct > 100) return null;
   if (areaInfluenceM2 <= 0) return null;
+  // A negative net rise is a water-level decline; the same storage-change
+  // equation applies and the result is reported as a negative storage change.
   return specificYield * apportionedRiseM(netRiseM, apportionmentPct) * areaInfluenceM2;
 }
 

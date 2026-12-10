@@ -116,7 +116,7 @@ export function computeProjectSummary(structures: ProjectStructure[]): ProjectSu
   for (const group of duplicateGroups.values()) {
     if (group.entries > 1) {
       warnings.push(
-        `"${group.name}" appears in ${group.entries} separate rows totalling ${group.total.toLocaleString(undefined, { maximumFractionDigits: 2 })} m³. Confirm these are distinct structures and do not overlap.`
+        `"${group.name}" appears in ${group.entries} separate rows totalling ${group.total.toLocaleString(undefined, { maximumFractionDigits: 2 })} m³. Confirm these are distinct structures and that influence areas do not overlap; the project total remains provisional until this is resolved.`
       );
     }
   }
@@ -513,7 +513,7 @@ export async function exportProjectToExcel(
     'Category',
     'Count',
     'Recharge per Structure (m³)',
-    'Total Recharge (m³)',
+    'Indicative storage change (m³)',
     'Contribution (%)',
   ];
   const structureRows = summary.structures.map((item) => [
@@ -540,7 +540,7 @@ export async function exportProjectToExcel(
     'Category',
     'Entries',
     'Count',
-    'Total Recharge (m³)',
+    'Indicative storage change (m³)',
     'Share (%)',
     'Average per Structure (m³)',
   ];
@@ -561,9 +561,10 @@ export async function exportProjectToExcel(
     ['Generated', new Date().toISOString()],
     ['Total structures', summary.totalStructures],
     ['Structure entries', summary.totalEntries],
-    ['Total project recharge (m³)', Number(summary.totalRecharge.toFixed(3))],
-    ['Total project recharge (litres)', Number(summary.litres.toFixed(0))],
-    ['Total project recharge (ML)', Number(summary.millionLitres.toFixed(6))],
+    ['Provisional total indicative storage change (m³)', Number(summary.totalRecharge.toFixed(3))],
+    ['Provisional total indicative storage change (litres)', Number(summary.litres.toFixed(0))],
+    ['Provisional total indicative storage change (ML)', Number(summary.millionLitres.toFixed(6))],
+    ['Status', 'PROVISIONAL — influence-area overlap / double-counting must be reviewed before reporting'],
   ];
   const projectSheet = XLSX.utils.aoa_to_sheet(projectRows);
   setColumnWidths(projectSheet, [34, 34]);

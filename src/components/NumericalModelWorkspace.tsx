@@ -214,6 +214,17 @@ export default function NumericalModelWorkspace() {
           </div>
         </div>
 
+        <div className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2.5 text-[11px] text-amber-900 leading-relaxed">
+          <p className="font-bold flex items-center gap-1.5">
+            <AlertTriangle size={13} /> Local setup required
+          </p>
+          <p className="mt-1">
+            The hosted/public Python/MODFLOW API is not available (HTTP 404 in the live review). No benchmark
+            simulation has passed, so MODFLOW results must not be presented as validated. Use the local preview
+            solver only for screening, or install FloPy + MODFLOW 6 locally and complete a benchmark before use.
+          </p>
+        </div>
+
         {message && (
           <div
             className={`flex items-start gap-2 rounded-xl border px-3 py-2.5 text-xs ${
@@ -570,12 +581,13 @@ export default function NumericalModelWorkspace() {
                   {statusBusy ? 'Checking…' : status?.pythonVersion ? `Python ${status.pythonVersion}` : 'API bridge'}
                 </span>
               </div>
-              <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
+              <div className="grid grid-cols-2 sm:grid-cols-6 gap-2">
                 <StatusFlag label="Python API" available={Boolean(status?.pythonAvailable)} />
                 <StatusFlag label="NumPy" available={Boolean(status?.numpyAvailable)} />
                 <StatusFlag label="SciPy" available={Boolean(status?.scipyAvailable)} />
                 <StatusFlag label="FloPy" available={Boolean(status?.flopyAvailable)} />
                 <StatusFlag label="MODFLOW 6" available={Boolean(status?.modflow6Available)} />
+                <StatusFlag label="Benchmark" available={false} />
               </div>
               {status?.engineNotes && status.engineNotes.length > 0 && (
                 <div className="space-y-1">
