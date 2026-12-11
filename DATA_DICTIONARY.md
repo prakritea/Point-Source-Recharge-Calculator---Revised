@@ -73,7 +73,10 @@ Source: `src/lib/project.ts`, `src/types.ts`
 | `structure.category` | `StructureCategoryId` | enum | Recharge shaft, check dam, percolation tank, etc. |
 | `structure.count` | number | count | Number of structures |
 | `structure.rechargePerStructure` | number | m³/structure/year | User-supplied or imported estimate; not formula-derived by the project module |
-| `structure.influencePolygon` | `GeoPolygon` \| null | WGS 84 GeoJSON polygon (optional) | Used only for geometric overlap detection; not used to compute volume |
+| `structure.influencePolygon` | `GeoPolygon` \| null | GeoJSON polygon (optional) | Used only for geometric overlap detection; not used to compute volume |
+| `structure.crsProvenance` | `CrsProvenance` \| null | provenance record | Declared source CRS for the attached polygon; copied from the project when attached |
+| `project.crsProvenance` | `CrsProvenance` \| null | provenance record | Declared source CRS for mapped influence areas; never inferred |
+| `project.review` | `HydrogeologistReview` \| null | record | Reviewer, date, status, notes, `overlapRule`, `overlapRuleStatus` |
 | `project.createdAt` / `updatedAt` | string | ISO timestamp | Client timestamps |
 
 Project total:
@@ -82,7 +85,7 @@ Project total:
 Total = Σ (count × rechargePerStructure)
 ```
 
-Structures may optionally carry an `influencePolygon` (WGS 84 GeoJSON). When two structures both have valid polygons, geometric overlap area is computed with Turf and flagged with a warning. Overlap detection does **not** auto-adjust volumes; the reported total stays provisional until a reviewer resolves double-counting.
+Structures may optionally carry an `influencePolygon` (GeoJSON). Geometry is computed in EPSG:4326 by Turf; the source CRS must be declared in `crsProvenance` and the app never infers it from coordinate values. When two structures both have valid polygons, geometric overlap area is computed with Turf and flagged with a warning. Overlap detection does **not** auto-adjust volumes; the reported total stays provisional until a reviewer records an approved `overlapRule`.
 
 ### `RechargeSite`
 Source: `src/types.ts`, `src/lib/geo.ts`
@@ -91,8 +94,9 @@ Source: `src/types.ts`, `src/lib/geo.ts`
 |---|---|---|---|
 | `id` | string | UUID-like | Site identifier |
 | `name` | string | text | Site name |
-| `structureLocation` | `LatLng` \| null | WGS84 degrees | Not yet enforced as WGS84 in all paths |
-| `influencePolygon` | `GeoPolygon` \| null | GeoJSON-like polygon | Geodesic area via Turf |
+| `structureLocation` | `LatLng` \| null | decimal degrees | Computed as EPSG:4326; source CRS declared in `crsProvenance` |
+| `influencePolygon` | `GeoPolygon` \| null | GeoJSON-like polygon | Geodesic area via Turf in EPSG:4326 |
+| `crsProvenance` | `CrsProvenance` \| null | provenance record | Declared CRS name, EPSG, units, source, transformation history, validation/approval |
 | `wells` | `MonitoringWell[]` | — | Site wells |
 | `createdAt` / `updatedAt` | string | ISO timestamp | Client timestamps |
 | `well.location` | `LatLng` | WGS84 degrees | Latitude/longitude |

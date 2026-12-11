@@ -1,8 +1,8 @@
 # Final Status Report — Pending Technical Work (Phases 1–9)
 
 **Product:** Waterloo Scale — Point Source Recharge Calculator
-**Date:** 2026-12-10
-**Environment:** local macOS workspace; Node/Vite 6; TypeScript 5.8; Python 3.9.6 (NumPy/SciPy only)
+**Date:** 2026-12-11
+**Environment:** local macOS workspace; Node v22.21.1 / Vite 6; TypeScript 5.8; Python 3.9.6 (NumPy/SciPy only); PostgreSQL 14.23 (no PostGIS)
 
 ## 1. Executive status
 
@@ -17,8 +17,12 @@ items remain dependent on field data, primary sources, real MODFLOW execution an
 | TypeScript | `npm run lint` | PASS |
 | Unit/arithmetic tests | `npm test` | PASS |
 | Production build | `npm run build` | PASS (chunk-size warning only) |
+| Auth/DB end-to-end (non-spatial) | `node scripts/auth-db-e2e.mjs` | **PASS 34/34** on a disposable local database (including migration 003 stand-in) |
 | MODFLOW 6 benchmark | `node scripts/modflow-benchmark.mjs` | **NOT RUN** (exit 2; FloPy + modflow6 absent) |
 | PRB standalone tests (reference) | `node test.mjs` in `Waterloo-Scale-PRB-Event-Simulator-v0.1/` | PASS 10/10 (previous run) |
+
+The authoritative seven-item evidence matrix for the final audit is
+`docs/FINAL_VALIDATION_STATUS.md`.
 
 ## 3. Per-phase delivery
 
@@ -60,8 +64,10 @@ items remain dependent on field data, primary sources, real MODFLOW execution an
 - No MODFLOW 6 run occurred; no MODFLOW result exists to report.
 - No overlap-to-volume attribution rule was applied; volumes are unchanged.
 - No causal attribution of any water-level rise was established.
+- No CRS provenance record was approved; no CRS was inferred from coordinate values.
 - No hydrogeologist signed off any module.
-- No end-to-end validation of the auth/database/PostGIS stack was performed here.
+- Auth/project isolation was tested end-to-end only on a disposable non-spatial database; **PostGIS spatial persistence was not tested**.
+- MODFLOW was not executed; the evidence file correctly says `NOT_RUN`.
 
 ## 7. Readiness statement
 

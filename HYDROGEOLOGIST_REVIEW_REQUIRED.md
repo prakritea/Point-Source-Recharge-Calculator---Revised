@@ -31,6 +31,7 @@ This document lists the scientific and regulatory decisions that cannot be resol
 | H-17 | Hydrograph comparison | Nearby vs control pre/post rise with rainfall/pumping overlays; flags stated as association, not causation | Approve attribution logic, window lengths, confounder treatment (pumping, barometric, tidal), and reporting language | OPEN |
 | H-18 | Overlap attribution rule | Combined and pairwise overlap area displayed; volumes never auto-adjusted; hydrogeologist review record persisted | Approve whether/how overlapping influence areas reduce or apportion recharge, and how to handle 3+ coincident areas | OPEN |
 | H-19 | Event vs storage change relationship | Metered bore entry and Sy-based storage change reported separately and never assumed equal | Approve how bore entry should be reconciled with groundwater response for reporting | OPEN |
+| H-20 | Coordinate reference system provenance | CRS name, EPSG, units, source, transformation history, validation and approval are recorded per site/project; geometry is computed in EPSG:4326; CRS is never inferred from coordinate values | Approve provenance records for each geometry source and confirm any external transformation | OPEN |
 
 ## 3. Mandatory disclosure language
 
@@ -48,6 +49,8 @@ Until approved, reports must include:
 - [ ] Nearby/control-well hydrographs, rainfall, pumping, and pre-event trend reviewed.
 - [ ] One monitored rainfall event reconciled against a water balance before DPR use.
 - [ ] Influence area source and delineation method documented.
+- [ ] CRS provenance declared, validated, and approved for every mapped geometry (CRS never inferred from coordinates).
+- [ ] Rainfall-event record source and data approval status recorded.
 - [ ] Structure type and condition considered.
 - [ ] Uncertainty/sensitivity addressed.
 - [ ] Monitoring and rainfall methods reviewed.
@@ -69,3 +72,9 @@ Until approved, reports must include:
 | Quality reviewer |  |  |  |  |
 
 **Overall status:** PENDING HYDROGEOLOGICAL VALIDATION.
+
+## 6. Completion dependencies
+
+Exact prerequisites for closing CGWB verification, the MODFLOW benchmark, and this
+sign-off are defined in `docs/templates/FINAL_VALIDATION_DEPENDENCIES.md`. The
+sign-off record template is `docs/templates/HYDROGEOLOGICAL_SIGN_OFF.md`.

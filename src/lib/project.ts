@@ -1,4 +1,5 @@
 import type {
+  CrsProvenance,
   GeoPolygon,
   ProjectStructure,
   StructureCategory,
@@ -11,6 +12,7 @@ import {
   polygonAreaM2,
   polygonIntersectionAreaM2,
 } from './geo';
+import { readTabularRows, saveWorkbook, type ExportFormat } from './tabular';
 
 const STORAGE_KEY = 'gw-recharge-project-v1';
 
@@ -224,6 +226,7 @@ export function createEmptyProject(): StructureProject {
     id: newProjectId(),
     name: 'Untitled Recharge Project',
     structures: [],
+    crsProvenance: null,
     createdAt: now,
     updatedAt: now,
   };
@@ -285,6 +288,30 @@ function sanitizeStructure(value: unknown): ProjectStructure | null {
     count,
     rechargePerStructure,
     influencePolygon: sanitizeInfluencePolygon(raw.influencePolygon),
+    crsProvenance: sanitizeCrsProvenance(raw.crsProvenance),
+  };
+}
+
+function sanitizeCrsProvenance(value: unknown): CrsProvenance | null {
+  if (!value || typeof value !== 'object') return null;
+  const raw = value as Partial<CrsProvenance>;
+  const validationStatuses = ['unvalidated', 'validated', 'failed'];
+  const approvalStatuses = ['pending', 'approved', 'rejected'];
+  return {
+    declaredCrsName: typeof raw.declaredCrsName === 'string' ? raw.declaredCrsName.trim() : '',
+    epsgCode: typeof raw.epsgCode === 'string' ? raw.epsgCode.trim() : '',
+    coordinateUnits: typeof raw.coordinateUnits === 'string' ? raw.coordinateUnits.trim() : '',
+    source: typeof raw.source === 'string' ? raw.source.trim() : '',
+    transformationHistory: typeof raw.transformationHistory === 'string' ? raw.transformationHistory.trim() : '',
+    geometryValidationStatus: validationStatuses.includes(String(raw.geometryValidationStatus))
+      ? (raw.geometryValidationStatus as CrsProvenance['geometryValidationStatus'])
+      : 'unvalidated',
+    reviewer: typeof raw.reviewer === 'string' ? raw.reviewer.trim() : '',
+    reviewDate: typeof raw.reviewDate === 'string' ? raw.reviewDate : '',
+    approvalStatus: approvalStatuses.includes(String(raw.approvalStatus))
+      ? (raw.approvalStatus as CrsProvenance['approvalStatus'])
+      : 'pending',
+    notes: typeof raw.notes === 'string' ? raw.notes : '',
   };
 }
 
@@ -295,11 +322,17 @@ function sanitizeReview(value: unknown): import('../types').HydrogeologistReview
   const status = statuses.includes(String(raw.status))
     ? (raw.status as import('../types').HydrogeologistReviewStatus)
     : 'pending';
+  const overlapStatuses = ['pending', 'approved', 'rejected'];
+  const overlapRuleStatus = overlapStatuses.includes(String(raw.overlapRuleStatus))
+    ? (raw.overlapRuleStatus as import('../types').OverlapRuleStatus)
+    : 'pending';
   return {
     reviewer: typeof raw.reviewer === 'string' ? raw.reviewer.trim() : '',
     date: typeof raw.date === 'string' ? raw.date : '',
     status,
     notes: typeof raw.notes === 'string' ? raw.notes : '',
+    overlapRule: typeof raw.overlapRule === 'string' ? raw.overlapRule : '',
+    overlapRuleStatus,
   };
 }
 
@@ -327,6 +360,7 @@ export function loadLocalProject(): StructureProject | null {
       name: typeof parsed.name === 'string' && parsed.name.trim() ? parsed.name.trim() : 'Untitled Recharge Project',
       structures,
       review: sanitizeReview((parsed as Partial<StructureProject>).review),
+      crsProvenance: sanitizeCrsProvenance((parsed as Partial<StructureProject>).crsProvenance),
       createdAt: typeof parsed.createdAt === 'string' ? parsed.createdAt : now,
       updatedAt: typeof parsed.updatedAt === 'string' ? parsed.updatedAt : now,
     };
@@ -450,32 +484,11 @@ export interface ParseStructuresResult {
 }
 
 export async function parseStructuresFile(file: File): Promise<ParseStructuresResult> {
-  const XLSX = await import('xlsx');
   const errors: string[] = [];
-
-  let workbook;
-  try {
-    const isCsv = /\.csv$/i.test(file.name) || file.type === 'text/csv';
-    if (isCsv) {
-      workbook = XLSX.read(await file.text(), { type: 'string' });
-    } else {
-      workbook = XLSX.read(await file.arrayBuffer(), { type: 'array' });
-    }
-  } catch {
-    return { structures: [], errors: ['Could not read the spreadsheet file.'] };
+  const { rows, error } = await readTabularRows(file);
+  if (error) {
+    return { structures: [], errors: [error] };
   }
-
-  const sheetName = workbook.SheetNames[0];
-  const sheet = sheetName ? workbook.Sheets[sheetName] : undefined;
-  if (!sheet) {
-    return { structures: [], errors: ['The workbook does not contain any sheets.'] };
-  }
-
-  const rows = XLSX.utils.sheet_to_json<unknown[]>(sheet, {
-    header: 1,
-    defval: '',
-    blankrows: false,
-  });
   if (rows.length < 2) {
     return {
       structures: [],
@@ -574,7 +587,7 @@ function setColumnWidths(sheet: Record<string, unknown>, widths: number[]): void
   sheet['!cols'] = widths.map((width) => ({ wch: width }));
 }
 
-export async function downloadStructureTemplate(): Promise<void> {
+export async function downloadStructureTemplate(format: ExportFormat = 'xlsx'): Promise<void> {
   const XLSX = await import('xlsx');
   const workbook = XLSX.utils.book_new();
 
@@ -607,12 +620,13 @@ export async function downloadStructureTemplate(): Promise<void> {
   setColumnWidths(instructionSheet, [30, 14, 78]);
   XLSX.utils.book_append_sheet(workbook, instructionSheet, 'Instructions');
 
-  XLSX.writeFile(workbook, 'recharge-structures-template.xlsx');
+  saveWorkbook(XLSX, workbook, 'recharge-structures-template', format);
 }
 
-export async function exportProjectToExcel(
+export async function exportProjectData(
   project: StructureProject,
-  summary: ProjectSummary
+  summary: ProjectSummary,
+  format: ExportFormat = 'xlsx'
 ): Promise<void> {
   const XLSX = await import('xlsx');
   const workbook = XLSX.utils.book_new();
@@ -679,5 +693,5 @@ export async function exportProjectToExcel(
   setColumnWidths(projectSheet, [34, 34]);
   XLSX.utils.book_append_sheet(workbook, projectSheet, 'Project Summary');
 
-  XLSX.writeFile(workbook, `${slugify(project.name)}-recharge-summary.xlsx`);
+  saveWorkbook(XLSX, workbook, `${slugify(project.name)}-recharge-summary`, format);
 }

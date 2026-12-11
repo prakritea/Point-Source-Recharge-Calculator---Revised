@@ -7,6 +7,7 @@
 
 export type WaterLevelKind = 'depth_bgl' | 'elevation';
 export type EventInputMode = 'measured_inflow' | 'rainfall';
+export type DataApprovalStatus = 'pending' | 'approved' | 'rejected';
 
 export interface RainfallEventInput {
   eventId: string;
@@ -14,6 +15,12 @@ export interface RainfallEventInput {
   structureId: string;
   inputMode: EventInputMode;
   durationMinutes: number | null;
+
+  // Provenance and approval of the event record (recorded explicitly)
+  eventRecordSource?: string; // e.g. "field sheet", "SCADA export", "gauge log"
+  dataApprovalStatus?: DataApprovalStatus;
+  dataApprovedBy?: string;
+  dataApprovalDate?: string;
 
   // Measured inflow mode
   inflowRateLps: number | null;
@@ -283,6 +290,7 @@ export function computeRainfallEvent(input: RainfallEventInput): RainfallEventRe
 
   // Required measured evidence for a human to even consider review.
   const required: { present: boolean; label: string }[] = [
+    { present: Boolean(input.eventRecordSource && input.eventRecordSource.trim()), label: 'event record source' },
     { present: input.durationMinutes !== null, label: 'event duration' },
     {
       present:
@@ -304,6 +312,12 @@ export function computeRainfallEvent(input: RainfallEventInput): RainfallEventRe
   const missing = required.filter((item) => !item.present).map((item) => item.label);
   if (missing.length > 0) {
     flags.push({ level: 'warning', message: `Evidence still required: ${missing.join(', ')}.` });
+  }
+
+  if (input.dataApprovalStatus === 'rejected') {
+    flags.push({ level: 'warning', message: 'Event data approval is recorded as rejected; do not use for reporting.' });
+  } else if (input.dataApprovalStatus !== 'approved') {
+    flags.push({ level: 'warning', message: 'Event data approval is pending; this record is not approved for use.' });
   }
 
   const hasError = flags.some((flag) => flag.level === 'error');
@@ -422,6 +436,12 @@ export function buildRainfallEventReport(input: RainfallEventInput, result: Rain
   lines.push(`- Review date: ${input.reviewDate || 'PENDING'}`);
   lines.push(`- Notes: ${input.reviewNotes || '—'}`);
   lines.push('');
+  lines.push('## Record provenance & approval');
+  lines.push(`- Event record source: ${input.eventRecordSource || 'PENDING'}`);
+  lines.push(`- Data approval status: ${input.dataApprovalStatus || 'PENDING'}`);
+  lines.push(`- Approved by: ${input.dataApprovedBy || 'PENDING'}`);
+  lines.push(`- Approval date: ${input.dataApprovalDate || 'PENDING'}`);
+  lines.push('');
   lines.push('A groundwater-level rise is not, by itself, proof that the recharge structure caused it.');
   return lines.join('\n');
 }
@@ -454,5 +474,9 @@ export const RAINFALL_EVENT_SHEET_HEADERS = [
   'water_level_datum',
   'well_id',
   'well_distance_m',
+  'event_record_source',
+  'data_approval_status',
+  'data_approved_by',
+  'data_approval_date',
   'notes',
 ];

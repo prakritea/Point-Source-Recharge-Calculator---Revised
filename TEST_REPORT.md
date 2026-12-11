@@ -1,8 +1,8 @@
 # Test Report
 
 **Product:** Point Source Recharge Calculator (Waterloo Scale)  
-**Date:** 2026-12-09  
-**Environment:** local macOS workspace; Node/npm via `npm`; Vite 6; TypeScript 5.8
+**Date:** 2026-12-11  
+**Environment:** local macOS workspace; Node v22.21.1; Vite 6; TypeScript 5.8; local PostgreSQL 14.23 (no PostGIS)
 
 ## 1. Commands executed
 
@@ -10,18 +10,21 @@
 npm test
 npm run lint
 npm run build
+node scripts/auth-db-e2e.mjs
+node scripts/modflow-benchmark.mjs
 ```
 
 ## 2. Results
 
 | Command | Result | Notes |
 |---|---|---|
-| `npm test` | PASS | `recharge, geometry, project, and monitoring tests passed` |
+| `npm test` | PASS | `recharge, geometry, project, monitoring, rainfall-event, hydrograph, and CRS tests passed` |
 | `npm run lint` | PASS | `tsc --noEmit` completed with no errors |
 | `npm run build` | PASS | Vite production build completed |
+| `node scripts/auth-db-e2e.mjs` | PASS | 34/34 checks on a disposable local database; non-spatial only (includes migration 003 stand-in) |
+| `node scripts/modflow-benchmark.mjs` | NOT RUN | Exit 2; FloPy and `modflow6` absent; evidence recorded |
 | Browser end-to-end tests | NOT RUN | No Playwright/Cypress suite configured |
-| API integration tests | NOT RE-RUN | Session-auth/project API has not been re-smoked in this pass; prior shared-key smoke test is obsolete |
-| MODFLOW/FloPy integration tests | NOT RUN | Runtime dependency not verified in this pass |
+| PostGIS spatial persistence | NOT TESTED | PostGIS unavailable; migration 001 cannot complete |
 
 Build output observed:
 
@@ -59,10 +62,27 @@ Covered:
 - fractional-count warning
 - monitoring duplicate-date detection
 - monitoring observation-gap detection over 90 days
+- CRS provenance completeness/approval warnings and GeoJSON export
+- rainfall-event record source and data approval status
 
 ## 4. API smoke test
 
-Not re-run after the session-auth/project-scoping rewrite. The earlier shared-key smoke test is obsolete. Until a new smoke test is recorded, user/role/project isolation remains **unverified**.
+`node scripts/auth-db-e2e.mjs` creates a disposable local PostgreSQL database,
+applies the non-spatial auth schema, starts the API on a random port, and removes
+the database afterwards. **34/34 checks passed**:
+
+- health/database status and honest `postgis: false`;
+- unauthenticated `/me` rejection, weak-password rejection;
+- first-user admin bootstrap, duplicate email `409`, non-admin creation `403`;
+- login success/failure, `/me`, logout and session revocation;
+- project creation/listing and cross-user project isolation `403`;
+- invalid project id `400`, missing authentication `401`;
+- session and project persistence across API restart;
+- audit events and user count;
+- migration 003 applies and JSONB round-trips on a non-spatial stand-in table.
+
+Evidence: `scripts/backups/auth_db_e2e_evidence.json` (no credentials or session
+tokens). **Spatial site GET/PUT is NOT TESTED** because PostGIS is unavailable.
 
 ## 5. What the tests do not prove
 
@@ -73,16 +93,17 @@ Not re-run after the session-auth/project-scoping rewrite. The earlier shared-ke
 - that project totals avoid double-counting (project totals are explicitly marked provisional);
 - that MODFLOW results are calibrated, benchmarked, or converged (Model Lab displays `Local setup required`);
 - that browser persistence is reliable or secure;
-- that the system is multi-user or project-isolated.
+- that PostGIS spatial persistence works in this environment;
+- that any rainfall event is scientifically validated or any overlap rule is approved.
 
 ## 6. Remaining recommended tests
 
 1. Unit tests for monitoring datum conversion, seasonal aggregation, IQR outliers, and lag correlation.
 2. Unit tests for rainfall aggregation precedence and duplicate handling.
-3. Remaining GIS geometry tests: invalid coordinates, empty geometry, holes/multi-ring polygons, CRS provenance.
+3. Remaining GIS geometry tests: invalid coordinates, empty geometry, holes/multi-ring polygons.
 4. Project geometric overlap detection is implemented for structures with attached influence polygons (pairwise Turf intersection area) and covered by an automated test. Volumes are not auto-adjusted; the UI marks totals provisional until review. Remaining: how overlapping area should map to volume (hydrogeologist rule).
 5. Component tests for empty-state and demonstration-data warnings.
-6. API tests for optional PostGIS CRUD, session authentication, role/project isolation, CORS behavior, and CSRF/rate-limit safeguards.
+6. PostGIS spatial CRUD tests (site GET/PUT and migration 001/003), plus CORS behavior and CSRF/rate-limit safeguards.
 7. MODFLOW bridge tests for unavailable runtime, preview mode, invalid input, non-finite output rejection, and timeout.
 8. Accessibility checks for the calculator and workspaces.
 9. Visual regression of the result card and data-entry states.
@@ -117,3 +138,24 @@ npm run build  # production build — pass
 These tests verify arithmetic and parsing only. They do **not** validate hydrogeological assumptions, CGWB sources,
 field data or MODFLOW. The MODFLOW 6 execution benchmark additionally ran and returned **NOT RUN** (exit code 2) because
 FloPy and `modflow6` are absent; evidence is in `scripts/backups/modflow_benchmark_evidence.json`.
+
+## 10. Final audit additions — 2026-12-11
+
+| Area | Result |
+|---|---|
+| CRS provenance | Explicit fields, editor UI, GeoJSON export, JSONB migration; **approval pending**; spatial persistence NOT TESTED |
+| Overlap rule record | `overlapRule` + `overlapRuleStatus` stored; volumes never auto-adjusted; **rule not approved** |
+| Rainfall record source/approval | Source required for `ready_for_review`; pending/rejected approval flagged; **no real event validated** |
+| Auth/DB end-to-end | 34/34 non-spatial checks passed; evidence stored |
+| MODFLOW benchmark | NOT RUN; evidence stored |
+| Hydrogeological sign-off | Dependencies and template defined; **no sign-off provided** |
+
+Commands re-run after these changes:
+
+```bash
+npm run lint   # pass
+npm test       # pass, including CRS assertions
+npm run build  # pass
+```
+
+Full seven-item evidence matrix: `docs/FINAL_VALIDATION_STATUS.md`.

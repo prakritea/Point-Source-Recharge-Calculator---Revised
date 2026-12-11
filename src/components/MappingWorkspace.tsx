@@ -4,6 +4,7 @@ import {
   Check,
   CheckCircle2,
   CircleDot,
+  Compass,
   Database,
   Download,
   Droplets,
@@ -19,6 +20,7 @@ import {
   X,
 } from 'lucide-react';
 import MapCanvas from './MapCanvas';
+import CrsProvenanceEditor from './CrsProvenanceEditor';
 import type {
   GeoPolygon,
   GroundwaterMeasurement,
@@ -960,6 +962,17 @@ export default function MappingWorkspace({
                 </div>
               </div>
             )}
+          </div>
+
+          {/* Coordinate reference provenance */}
+          <div className="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm space-y-2.5">
+            <h3 className="text-xs font-bold uppercase tracking-wider text-slate-700 flex items-center gap-1.5">
+              <Compass size={14} className="text-sky-600" /> Coordinate reference system
+            </h3>
+            <CrsProvenanceEditor
+              value={site.crsProvenance}
+              onChange={(crsProvenance) => updateSite((prev) => ({ ...prev, crsProvenance }))}
+            />
           </div>
 
           {/* Data import / export */}

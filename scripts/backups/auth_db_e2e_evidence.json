@@ -1,0 +1,188 @@
+{
+  "runStatus": "RUN",
+  "checkedAt": "2026-12-11T04:34:24.929Z",
+  "environment": {
+    "postgres": "local disposable database",
+    "postgisAvailable": false
+  },
+  "spatialPersistence": "NOT TESTED — PostGIS unavailable; site geometry persistence requires ST_* functions",
+  "crsProvenanceMigration": "TESTED against a non-spatial stand-in table; the real PostGIS recharge_sites geometry table was not created",
+  "summary": {
+    "total": 34,
+    "passed": 34,
+    "failed": 0
+  },
+  "checks": [
+    {
+      "name": "Disposable database created with auth schema",
+      "pass": true,
+      "detail": "wrc_e2e_161e606cbec6"
+    },
+    {
+      "name": "CRS provenance migration applies (non-spatial stand-in)",
+      "pass": true,
+      "detail": "type=jsonb"
+    },
+    {
+      "name": "CRS provenance JSONB round-trips",
+      "pass": true,
+      "detail": "epsg=4326"
+    },
+    {
+      "name": "Health endpoint responds",
+      "pass": true,
+      "detail": "status=ok"
+    },
+    {
+      "name": "Database configured",
+      "pass": true,
+      "detail": "dbConfigured=true"
+    },
+    {
+      "name": "PostGIS availability reported honestly",
+      "pass": true,
+      "detail": "postgis=false (spatial site persistence NOT TESTED)"
+    },
+    {
+      "name": "Unauthenticated /me is rejected",
+      "pass": true,
+      "detail": "HTTP 401"
+    },
+    {
+      "name": "Weak password rejected",
+      "pass": true,
+      "detail": "HTTP 400"
+    },
+    {
+      "name": "First user registration succeeds",
+      "pass": true,
+      "detail": "HTTP 201"
+    },
+    {
+      "name": "First user receives admin role",
+      "pass": true,
+      "detail": "role=admin"
+    },
+    {
+      "name": "Session cookie issued",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "Duplicate email rejected",
+      "pass": true,
+      "detail": "HTTP 409"
+    },
+    {
+      "name": "Admin can create a second user",
+      "pass": true,
+      "detail": "HTTP 201"
+    },
+    {
+      "name": "Second user role honoured",
+      "pass": true,
+      "detail": "role=viewer"
+    },
+    {
+      "name": "Wrong password rejected",
+      "pass": true,
+      "detail": "HTTP 401"
+    },
+    {
+      "name": "Valid login succeeds",
+      "pass": true,
+      "detail": "HTTP 200"
+    },
+    {
+      "name": "Non-admin cannot create users",
+      "pass": true,
+      "detail": "HTTP 403"
+    },
+    {
+      "name": "Authenticated /me succeeds",
+      "pass": true,
+      "detail": "HTTP 200"
+    },
+    {
+      "name": "Authenticated identity matches",
+      "pass": true,
+      "detail": "email=e2e_admin_161e606cbec6"
+    },
+    {
+      "name": "Project creation requires authentication",
+      "pass": true,
+      "detail": "HTTP 401"
+    },
+    {
+      "name": "Authenticated project creation succeeds",
+      "pass": true,
+      "detail": "HTTP 201"
+    },
+    {
+      "name": "Project id returned",
+      "pass": true,
+      "detail": "id=present"
+    },
+    {
+      "name": "Owner can retrieve the project",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "Non-member cannot see another user project",
+      "pass": true,
+      "detail": "visible=0"
+    },
+    {
+      "name": "Non-member is denied project site access",
+      "pass": true,
+      "detail": "HTTP 403"
+    },
+    {
+      "name": "Invalid project id rejected",
+      "pass": true,
+      "detail": "HTTP 400"
+    },
+    {
+      "name": "Session persists across API restart",
+      "pass": true,
+      "detail": "HTTP 200"
+    },
+    {
+      "name": "Project persists across API restart",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "Logout succeeds",
+      "pass": true,
+      "detail": "HTTP 200"
+    },
+    {
+      "name": "Revoked session is rejected",
+      "pass": true,
+      "detail": "HTTP 401"
+    },
+    {
+      "name": "Registration audit events recorded",
+      "pass": true,
+      "detail": "{\"auth.register\":2,\"project.create\":1,\"auth.login\":1}"
+    },
+    {
+      "name": "Login audit event recorded",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "Project audit event recorded",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "Users persisted in database",
+      "pass": true,
+      "detail": "users=2"
+    }
+  ],
+  "note": "No credentials, session tokens, or production data are stored in this evidence file."
+}

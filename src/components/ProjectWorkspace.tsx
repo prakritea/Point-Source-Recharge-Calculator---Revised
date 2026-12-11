@@ -17,12 +17,14 @@ import {
 } from 'lucide-react';
 import type {
   HydrogeologistReviewStatus,
+  OverlapRuleStatus,
   ProjectStructure,
   StructureCategoryId,
   StructureProject,
 } from '../types';
 import { STRUCTURE_CATEGORIES } from '../types';
 import RechargeBoreCapacity from './RechargeBoreCapacity';
+import CrsProvenanceEditor from './CrsProvenanceEditor';
 import { formatArea, parseGeoPolygonInput } from '../lib/geo';
 import {
   categoryColor,
@@ -87,6 +89,8 @@ export default function ProjectWorkspace({ storageChangeM3 = null }: ProjectWork
         date: '',
         status: 'pending',
         notes: '',
+        overlapRule: '',
+        overlapRuleStatus: 'pending',
         ...(prev.review ?? {}),
         ...patch,
       },
@@ -124,7 +128,11 @@ export default function ProjectWorkspace({ storageChangeM3 = null }: ProjectWork
       setGeometryError(parsed.error ?? 'Could not read the polygon.');
       return;
     }
-    updateStructure(geometryStructureId, { influencePolygon: parsed.polygon });
+    const existing = project.structures.find((structure) => structure.id === geometryStructureId);
+    updateStructure(geometryStructureId, {
+      influencePolygon: parsed.polygon,
+      crsProvenance: existing?.crsProvenance ?? project.crsProvenance ?? null,
+    });
     setGeometryError(null);
     setGeometryText('');
     setStatus({ tone: 'ok', text: 'Influence-area geometry attached. Overlap check updated.' });
@@ -443,6 +451,33 @@ export default function ProjectWorkspace({ storageChangeM3 = null }: ProjectWork
               className="w-full px-2.5 py-1.5 text-xs bg-white border border-slate-200 rounded-lg focus:outline-none focus:border-indigo-500"
             />
           </label>
+          <div className="grid grid-cols-1 sm:grid-cols-[1fr_170px] gap-2">
+            <label className="block space-y-1">
+              <span className="text-[10px] font-semibold text-slate-500">Overlap / double-counting rule</span>
+              <textarea
+                value={project.review?.overlapRule ?? ''}
+                onChange={(e) => updateReview({ overlapRule: e.target.value })}
+                rows={2}
+                placeholder="Approved method for apportioning shared influence area; state that volumes remain unadjusted..."
+                className="w-full px-2.5 py-1.5 text-xs bg-white border border-slate-200 rounded-lg focus:outline-none focus:border-indigo-500"
+              />
+            </label>
+            <label className="block space-y-1">
+              <span className="text-[10px] font-semibold text-slate-500">Rule approval</span>
+              <select
+                value={project.review?.overlapRuleStatus ?? 'pending'}
+                onChange={(e) => updateReview({ overlapRuleStatus: e.target.value as OverlapRuleStatus })}
+                className="w-full px-2.5 py-1.5 text-xs bg-white border border-slate-200 rounded-lg focus:outline-none focus:border-indigo-500 cursor-pointer"
+              >
+                <option value="pending">Pending</option>
+                <option value="approved">Approved</option>
+                <option value="rejected">Rejected</option>
+              </select>
+              <p className="text-[9px] text-slate-400 leading-snug">
+                Approval records the rule only; the software never auto-subtracts overlap.
+              </p>
+            </label>
+          </div>
         </div>
       </div>
 
@@ -457,6 +492,14 @@ export default function ProjectWorkspace({ storageChangeM3 = null }: ProjectWork
             areas. Detected overlaps are flagged for review; volumes are never auto-adjusted because the
             attribution rule requires hydrogeological validation.
           </p>
+
+          <div className="rounded-lg border border-slate-200 bg-slate-50 p-2.5">
+            <CrsProvenanceEditor
+              label="Project coordinate provenance"
+              value={project.crsProvenance}
+              onChange={(crsProvenance) => updateProject((prev) => ({ ...prev, crsProvenance }))}
+            />
+          </div>
 
           {summary.structuresWithGeometry > 0 && (
             <div className="space-y-1">
@@ -518,6 +561,11 @@ export default function ProjectWorkspace({ storageChangeM3 = null }: ProjectWork
                   {overlap.structureAName} ↔ {overlap.structureBName}: {formatArea(overlap.overlapAreaM2)} overlap
                 </p>
               ))}
+              {project.review?.overlapRuleStatus !== 'approved' && (
+                <p className="pt-1 border-t border-red-200 font-semibold">
+                  No approved overlap rule is recorded. Reported volumes remain unadjusted and provisional.
+                </p>
+              )}
             </div>
           )}
 

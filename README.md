@@ -35,10 +35,12 @@ See `.env.example` for `DATABASE_URL`, session-auth settings (`SESSION_COOKIE_NA
 ## Commands
 
 ```bash
-npm test        # recharge, geometry, project, and monitoring tests
-npm run lint    # TypeScript check
-npm run build   # production build
-npm run server  # optional Express/PostGIS + MODFLOW bridge
+npm test              # arithmetic/unit tests (includes CRS assertions)
+npm run lint          # TypeScript check
+npm run build         # production build
+npm run test:auth-db  # disposable-DB auth/project end-to-end check
+npm run benchmark:modflow # records NOT RUN until FloPy + modflow6 exist
+npm run server        # optional Express/PostGIS + MODFLOW bridge
 ```
 
 ## Documentation
@@ -50,10 +52,14 @@ npm run server  # optional Express/PostGIS + MODFLOW bridge
 - `TEST_REPORT.md` — test coverage and remaining gaps
 - `DEPLOYMENT_GUIDE.md` — deployment, security, and backup checklist
 - `HYDROGEOLOGIST_REVIEW_REQUIRED.md` — pending scientific sign-off
+- `docs/FINAL_VALIDATION_STATUS.md` — seven-item evidence matrix
+- `docs/CRS_PROVENANCE.md` — declared coordinate provenance rules
+- `docs/templates/FINAL_VALIDATION_DEPENDENCIES.md` — completion prerequisites
+- `docs/templates/HYDROGEOLOGICAL_SIGN_OFF.md` — sign-off record template
 
 ## Production status
 
-Not production-ready. Key remaining items include hydrogeological validation, verified CGWB/reference sources, user/role/project isolation, backup/migration procedures, CRS enforcement/provenance, an overlap-to-volume double-counting rule, MODFLOW convergence/mass-balance validation and a passed MODFLOW 6 benchmark, and broader automated tests. Geometric overlap detection is available when structures carry influence polygons.
+Not production-ready. **Overall status: PENDING HYDROGEOLOGICAL VALIDATION.** Key remaining items include hydrogeological sign-off, verified CGWB/reference sources, measured rainfall-event data, PostGIS spatial testing, an approved overlap-to-volume rule, CRS provenance approval, and a passed MODFLOW 6 benchmark. Authentication and project isolation passed a 34/34 non-spatial end-to-end check on a disposable local database (including migration 003 against a stand-in table); spatial site persistence remains untested because PostGIS is unavailable.
 
 ## Modules added — 2026-12-10
 
@@ -64,5 +70,15 @@ Not production-ready. Key remaining items include hydrogeological validation, ve
 | Combined/overlap area metrics + hydrogeologist review record | `src/lib/project.ts`; `ProjectWorkspace.tsx` | Detection implemented; volumes never auto-adjusted; overlap rule PENDING |
 | Pre-populated CGWB verification worksheet | `docs/templates/cgwb_verification_worksheet.csv` | Prepared; **all values UNVERIFIED** |
 | MODFLOW benchmark evidence | `scripts/modflow-benchmark.mjs`; `scripts/backups/modflow_benchmark_evidence.json` | **NOT RUN** (FloPy/modflow6 absent) |
+
+## Modules added — 2026-12-11
+
+| Module | Location | Status |
+|---|---|---|
+| CRS provenance record + editor | `src/types.ts`; `src/components/CrsProvenanceEditor.tsx`; `db/migrations/003_crs_provenance.sql` | Implemented; approval PENDING; PostGIS persistence NOT TESTED |
+| Overlap rule record | `overlapRule`/`overlapRuleStatus` in project review | Implemented; volumes never auto-adjusted; rule PENDING |
+| Rainfall record source + approval | `eventRecordSource`/`dataApprovalStatus` in event module | Implemented; no real event validated |
+| Auth/DB end-to-end check | `scripts/auth-db-e2e.mjs` | 34/34 non-spatial checks passed |
+| Final validation matrix | `docs/FINAL_VALIDATION_STATUS.md` | Seven items documented with evidence |
 
 See `START-HERE.md` and the module docs under `docs/` for scope and limitations.

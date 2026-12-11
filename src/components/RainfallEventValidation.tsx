@@ -4,6 +4,7 @@ import {
   RAINFALL_EVENT_SHEET_HEADERS,
   buildRainfallEventReport,
   computeRainfallEvent,
+  type DataApprovalStatus,
   type EventInputMode,
   type RainfallEventInput,
   type WaterLevelKind,
@@ -51,6 +52,10 @@ const TEXT_FIELDS = [
   'reviewedBy',
   'reviewDate',
   'reviewNotes',
+  'eventRecordSource',
+  'dataApprovalStatus',
+  'dataApprovedBy',
+  'dataApprovalDate',
 ] as const;
 
 type TextField = (typeof TEXT_FIELDS)[number];
@@ -95,6 +100,10 @@ const SHEET_MAP: Record<string, TextField> = {
   overflow_l: 'overflowL',
   water_level_pre_m: 'waterLevelBeforeM',
   water_level_post_m: 'waterLevelAfterM',
+  event_record_source: 'eventRecordSource',
+  data_approval_status: 'dataApprovalStatus',
+  data_approved_by: 'dataApprovedBy',
+  data_approval_date: 'dataApprovalDate',
 };
 
 export default function RainfallEventValidation() {
@@ -143,6 +152,10 @@ export default function RainfallEventValidation() {
       reviewedBy: form.reviewedBy || undefined,
       reviewDate: form.reviewDate || undefined,
       reviewNotes: form.reviewNotes || undefined,
+      eventRecordSource: form.eventRecordSource || undefined,
+      dataApprovalStatus: (form.dataApprovalStatus || 'pending') as DataApprovalStatus,
+      dataApprovedBy: form.dataApprovedBy || undefined,
+      dataApprovalDate: form.dataApprovalDate || undefined,
     }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [form, inputMode, waterLevelKind]
@@ -367,6 +380,44 @@ export default function RainfallEventValidation() {
             <label className="block space-y-1">
               <span className={labelClass}>Review notes</span>
               <textarea value={form.reviewNotes} onChange={(e) => set('reviewNotes', e.target.value)} rows={2} className={fieldClass} />
+            </label>
+          </div>
+
+          <div className="border-t border-slate-100 pt-3 space-y-2">
+            <h4 className="text-xs font-bold text-slate-700">Record provenance &amp; approval</h4>
+            <label className="block space-y-1">
+              <span className={labelClass}>Event record source</span>
+              <input
+                value={form.eventRecordSource}
+                onChange={(e) => set('eventRecordSource', e.target.value)}
+                placeholder="e.g. field sheet, SCADA export, gauge log"
+                className={fieldClass}
+              />
+            </label>
+            <label className="block space-y-1">
+              <span className={labelClass}>Data approval status</span>
+              <select
+                value={form.dataApprovalStatus || 'pending'}
+                onChange={(e) => set('dataApprovalStatus', e.target.value)}
+                className={fieldClass}
+              >
+                <option value="pending">Pending</option>
+                <option value="approved">Approved for use</option>
+                <option value="rejected">Rejected</option>
+              </select>
+            </label>
+            <label className="block space-y-1">
+              <span className={labelClass}>Approved by</span>
+              <input value={form.dataApprovedBy} onChange={(e) => set('dataApprovedBy', e.target.value)} className={fieldClass} />
+            </label>
+            <label className="block space-y-1">
+              <span className={labelClass}>Approval date</span>
+              <input
+                type="date"
+                value={form.dataApprovalDate}
+                onChange={(e) => set('dataApprovalDate', e.target.value)}
+                className={fieldClass}
+              />
             </label>
           </div>
         </div>

@@ -184,6 +184,28 @@ export const STRUCTURE_CATEGORIES: StructureCategory[] = [
   },
 ];
 
+export type CrsValidationStatus = 'unvalidated' | 'validated' | 'failed';
+export type CrsApprovalStatus = 'pending' | 'approved' | 'rejected';
+
+/**
+ * Declared provenance for coordinates attached to a site or project.
+ * Recorded explicitly by the user; never inferred from coordinate values.
+ * Geometry is stored/computed in EPSG:4326 by the app, so any other source CRS
+ * must be transformed externally and documented in `transformationHistory`.
+ */
+export interface CrsProvenance {
+  declaredCrsName: string; // e.g. "WGS 84", "UTM zone 43N", "Survey of India"
+  epsgCode: string; // e.g. "4326"; blank when not known
+  coordinateUnits: string; // e.g. "decimal degrees", "metres"
+  source: string; // where the coordinates came from (instrument, toposheet, portal)
+  transformationHistory: string; // e.g. "None" or "AutoCAD UTM 43N -> WGS84 (EPSG:32643 -> 4326)"
+  geometryValidationStatus: CrsValidationStatus;
+  reviewer: string; // person / organisation that checked provenance
+  reviewDate: string; // ISO date YYYY-MM-DD
+  approvalStatus: CrsApprovalStatus;
+  notes?: string;
+}
+
 export interface ProjectStructure {
   id: string;
   name: string;
@@ -191,15 +213,19 @@ export interface ProjectStructure {
   count: number;
   rechargePerStructure: number; // cubic metres (m³)
   influencePolygon?: GeoPolygon | null; // optional mapped influence area (WGS 84)
+  crsProvenance?: CrsProvenance | null; // declared coordinate provenance for the attached geometry
 }
 
 export type HydrogeologistReviewStatus = 'pending' | 'reviewed' | 'approved' | 'not_required';
+export type OverlapRuleStatus = 'pending' | 'approved' | 'rejected';
 
 export interface HydrogeologistReview {
   reviewer: string; // name / affiliation of the reviewing hydrogeologist
   date: string; // ISO date YYYY-MM-DD
   status: HydrogeologistReviewStatus;
   notes?: string;
+  overlapRule?: string; // approved method for handling overlapping influence areas / double counting
+  overlapRuleStatus?: OverlapRuleStatus; // whether that method is approved; volumes are never auto-adjusted
 }
 
 export interface StructureProject {
@@ -207,6 +233,7 @@ export interface StructureProject {
   name: string;
   structures: ProjectStructure[];
   review?: HydrogeologistReview | null; // records review; never auto-adjusts volumes
+  crsProvenance?: CrsProvenance | null; // declared coordinate provenance for mapped influence areas
   createdAt: string;
   updatedAt: string;
 }
@@ -425,6 +452,7 @@ export interface RechargeSite {
   name: string;
   structureLocation: LatLng | null;
   influencePolygon: GeoPolygon | null;
+  crsProvenance?: CrsProvenance | null; // declared coordinate provenance; never inferred
   wells: MonitoringWell[];
   createdAt: string;
   updatedAt: string;

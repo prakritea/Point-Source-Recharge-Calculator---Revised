@@ -4,7 +4,16 @@ import {
   calculateRechargeVolumes,
   calculateStorageChangeM3,
 } from '../src/lib/recharge.ts';
-import { makePolygon, polygonAreaM2, ringSelfIntersects } from '../src/lib/geo.ts';
+import {
+  buildSiteGeoJson,
+  createEmptyCrsProvenance,
+  createEmptySite,
+  crsProvenanceWarnings,
+  isCrsProvenanceApproved,
+  makePolygon,
+  polygonAreaM2,
+  ringSelfIntersects,
+} from '../src/lib/geo.ts';
 import { computeProjectSummary } from '../src/lib/project.ts';
 import { computeWellStats } from '../src/lib/monitoring.ts';
 import {
@@ -14,6 +23,7 @@ import {
   type RainfallEventInput,
 } from '../src/lib/rainfallEvent.ts';
 import { computeHydrographComparison, parseSeriesCsv } from '../src/lib/hydrograph.ts';
+import { parseRainfallFile } from '../src/lib/rainfall.ts';
 
 function approx(actual: number, expected: number, tolerance = 1e-9) {
   assert.ok(
@@ -240,6 +250,8 @@ const rainfallBase: RainfallEventInput = {
   specificYield: 0.1,
   areaInfluenceM2: 10000,
   apportionmentPct: 25,
+  eventRecordSource: 'Field sheet',
+  dataApprovalStatus: 'approved',
 };
 const rainfallResult = computeRainfallEvent(rainfallBase);
 assert.equal(riseFromLevels('depth_bgl', 10, 8), 2);
@@ -254,6 +266,14 @@ approx(rainfallResult.controlRiseM ?? 0, -0.1);
 approx(rainfallResult.controlAdjustedRiseM ?? 0, 1.9);
 approx(rainfallResult.storageChangeM3 ?? 0, 475);
 assert.equal(rainfallResult.status, 'ready_for_review');
+
+const missingSource = computeRainfallEvent({ ...rainfallBase, eventRecordSource: undefined });
+assert.equal(missingSource.status, 'incomplete');
+assert.ok(missingSource.flags.some((flag) => flag.message.includes('record source')));
+const unapproved = computeRainfallEvent({ ...rainfallBase, dataApprovalStatus: 'pending' });
+assert.ok(unapproved.flags.some((flag) => flag.message.includes('approval is pending')));
+const rejected = computeRainfallEvent({ ...rainfallBase, dataApprovalStatus: 'rejected' });
+assert.ok(rejected.flags.some((flag) => flag.message.includes('rejected')));
 
 const measuredInflow = computeRainfallEvent({
   ...rainfallBase,
@@ -375,4 +395,63 @@ const parsedSeries = parseSeriesCsv('date,value\n2025-06-09,10\nbad,3\n2025-06-1
 assert.equal(parsedSeries.length, 2);
 assert.equal(parsedSeries[1].value, 30);
 
-console.log('recharge, geometry, project, monitoring, rainfall-event, and hydrograph tests passed');
+// CRS provenance: recorded explicitly, never inferred, and carried into exports.
+assert.ok(crsProvenanceWarnings(null).length > 0);
+const emptyCrs = createEmptyCrsProvenance();
+assert.ok(crsProvenanceWarnings(emptyCrs).some((warning) => warning.includes('Declared CRS name')));
+assert.ok(crsProvenanceWarnings(emptyCrs).some((warning) => warning.includes('not complete')));
+const approvedCrs = {
+  ...emptyCrs,
+  declaredCrsName: 'WGS 84',
+  epsgCode: '4326',
+  coordinateUnits: 'decimal degrees',
+  source: 'DGPS survey export',
+  transformationHistory: 'None',
+  geometryValidationStatus: 'validated' as const,
+  reviewer: 'Test reviewer',
+  reviewDate: '2026-12-11',
+  approvalStatus: 'approved' as const,
+};
+assert.equal(crsProvenanceWarnings(approvedCrs).length, 0);
+assert.equal(isCrsProvenanceApproved(approvedCrs), true);
+assert.equal(
+  isCrsProvenanceApproved({ ...approvedCrs, geometryValidationStatus: 'failed' }),
+  false
+);
+assert.ok(
+  crsProvenanceWarnings({ ...approvedCrs, geometryValidationStatus: 'failed' }).some((warning) =>
+    warning.includes('failed')
+  )
+);
+const crsSite = createEmptySite();
+crsSite.name = 'CRS test site';
+crsSite.influencePolygon = validPolygon!;
+crsSite.crsProvenance = approvedCrs;
+const crsGeoJson = buildSiteGeoJson(crsSite);
+assert.equal(crsGeoJson.features.length, 1);
+assert.deepEqual(
+  (crsGeoJson.features[0].properties as { crsProvenance?: unknown }).crsProvenance,
+  approvedCrs
+);
+
+const rainfallCsv = [
+  'Resolution,Date / Period,Rainfall (mm)',
+  'Daily,2026-08-19,0.7',
+  'Daily,2026-08-20,7.8',
+  'Daily,2026-08-21,0.8',
+  'Daily,2026-08-22,6.1',
+  'Daily,2026-08-23,2.9',
+  'Daily,2026-08-24,4.9',
+  'Daily,2026-08-25,51.9',
+].join('\r\n');
+const parsedRainfall = await parseRainfallFile(
+  new File([`\uFEFF${rainfallCsv}`], 'rainfall.csv', { type: 'text/csv' })
+);
+assert.equal(parsedRainfall.errors.length, 0);
+assert.equal(parsedRainfall.entries.length, 7);
+assert.equal(parsedRainfall.entries[0].date, '2026-08-19');
+assert.equal(parsedRainfall.entries[6].date, '2026-08-25');
+approx(parsedRainfall.entries[6].amountMm, 51.9);
+assert.equal(parsedRainfall.entries[6].resolution, 'daily');
+
+console.log('recharge, geometry, project, monitoring, rainfall, rainfall-event, hydrograph, and CRS tests passed');

@@ -21,7 +21,14 @@ import {
   validatePassword,
 } from './auth.ts';
 import { isValidLatLng, polygonAreaM2 } from '../src/lib/geo.ts';
-import type { GeoPolygon, GroundwaterMeasurement, LatLng, MonitoringWell, RechargeSite } from '../src/types.ts';
+import type {
+  CrsProvenance,
+  GeoPolygon,
+  GroundwaterMeasurement,
+  LatLng,
+  MonitoringWell,
+  RechargeSite,
+} from '../src/types.ts';
 
 declare global {
   namespace Express {
@@ -147,6 +154,30 @@ function parsePolygon(value: unknown): GeoPolygon | null {
   } catch { return null; }
 }
 
+function parseCrsProvenance(value: unknown): CrsProvenance | null {
+  if (!value || typeof value !== 'object') return null;
+  const raw = value as Record<string, unknown>;
+  const text = (key: string) => (typeof raw[key] === 'string' ? (raw[key] as string) : '');
+  const validationStatuses = ['unvalidated', 'validated', 'failed'];
+  const approvalStatuses = ['pending', 'approved', 'rejected'];
+  return {
+    declaredCrsName: text('declaredCrsName'),
+    epsgCode: text('epsgCode'),
+    coordinateUnits: text('coordinateUnits'),
+    source: text('source'),
+    transformationHistory: text('transformationHistory'),
+    geometryValidationStatus: validationStatuses.includes(String(raw.geometryValidationStatus))
+      ? (raw.geometryValidationStatus as CrsProvenance['geometryValidationStatus'])
+      : 'unvalidated',
+    reviewer: text('reviewer'),
+    reviewDate: text('reviewDate'),
+    approvalStatus: approvalStatuses.includes(String(raw.approvalStatus))
+      ? (raw.approvalStatus as CrsProvenance['approvalStatus'])
+      : 'pending',
+    notes: text('notes'),
+  };
+}
+
 function mapSite(row: any, wellRows: any[]): RechargeSite {
   const wells: MonitoringWell[] = wellRows.map((well) => ({
     id: well.id,
@@ -162,6 +193,7 @@ function mapSite(row: any, wellRows: any[]): RechargeSite {
     name: row.name,
     structureLocation: row.lat === null || row.lng === null ? null : { lat: Number(row.lat), lng: Number(row.lng) },
     influencePolygon: parsePolygon(row.polygon),
+    crsProvenance: parseCrsProvenance(row.crs_provenance),
     wells,
     createdAt: toIso(row.created_at),
     updatedAt: toIso(row.updated_at),
@@ -172,7 +204,7 @@ async function fetchProjectSite(projectId: string): Promise<RechargeSite | null>
   if (!pool) return null;
   const siteResult = await pool.query(
     `SELECT s.id, s.name, ST_Y(s.structure_location) AS lat, ST_X(s.structure_location) AS lng,
-            ST_AsGeoJSON(s.influence_polygon) AS polygon, s.created_at, s.updated_at
+            ST_AsGeoJSON(s.influence_polygon) AS polygon, s.crs_provenance, s.created_at, s.updated_at
        FROM recharge_sites s WHERE s.project_id = $1 ORDER BY s.updated_at DESC LIMIT 1`,
     [projectId]
   );
@@ -196,6 +228,38 @@ function validateSitePayload(value: unknown): string | null {
   if (site.influencePolygon) {
     if (site.influencePolygon.type !== 'Polygon' || polygonAreaM2(site.influencePolygon) === null) {
       return 'Influence polygon is invalid, self-intersecting, or out of bounds.';
+    }
+  }
+  if (site.crsProvenance !== undefined && site.crsProvenance !== null) {
+    if (typeof site.crsProvenance !== 'object') return 'CRS provenance must be an object.';
+    const crs = site.crsProvenance as unknown as Record<string, unknown>;
+    const textKeys = [
+      'declaredCrsName',
+      'epsgCode',
+      'coordinateUnits',
+      'source',
+      'transformationHistory',
+      'reviewer',
+      'reviewDate',
+      'notes',
+    ];
+    for (const key of textKeys) {
+      const entry = crs[key];
+      if (entry !== undefined && (typeof entry !== 'string' || entry.length > 2000)) {
+        return `CRS provenance field "${key}" is invalid.`;
+      }
+    }
+    if (
+      crs.geometryValidationStatus !== undefined &&
+      !['unvalidated', 'validated', 'failed'].includes(String(crs.geometryValidationStatus))
+    ) {
+      return 'CRS geometry validation status is invalid.';
+    }
+    if (
+      crs.approvalStatus !== undefined &&
+      !['pending', 'approved', 'rejected'].includes(String(crs.approvalStatus))
+    ) {
+      return 'CRS approval status is invalid.';
     }
   }
   if (site.wells !== undefined && !Array.isArray(site.wells)) return 'Wells must be an array.';
@@ -330,17 +394,20 @@ app.put('/api/projects/:projectId/site', async (req: Request, res: Response) => 
     const polygonJson = site.influencePolygon ? JSON.stringify(site.influencePolygon) : null;
     const lat = site.structureLocation?.lat ?? null;
     const lng = site.structureLocation?.lng ?? null;
+    const crsProvenanceJson = site.crsProvenance ? JSON.stringify(site.crsProvenance) : null;
     await client.query(
-      `INSERT INTO recharge_sites (id, project_id, name, structure_location, influence_polygon, influence_area_m2, updated_at)
+      `INSERT INTO recharge_sites (id, project_id, name, structure_location, influence_polygon, influence_area_m2, crs_provenance, updated_at)
        VALUES ($1,$2,$3,
          CASE WHEN $4::double precision IS NULL OR $5::double precision IS NULL THEN NULL ELSE ST_SetSRID(ST_MakePoint($5,$4),4326) END,
          CASE WHEN $6::text IS NULL THEN NULL ELSE ST_SetSRID(ST_GeomFromGeoJSON($6::text),4326) END,
          CASE WHEN $6::text IS NULL THEN NULL ELSE ST_Area(ST_SetSRID(ST_GeomFromGeoJSON($6::text),4326)::geography) END,
+         $7::jsonb,
          now())
        ON CONFLICT (id) DO UPDATE SET
          project_id=EXCLUDED.project_id, name=EXCLUDED.name, structure_location=EXCLUDED.structure_location,
-         influence_polygon=EXCLUDED.influence_polygon, influence_area_m2=EXCLUDED.influence_area_m2, updated_at=now()`,
-      [id, projectId, site.name || 'Untitled Recharge Site', lat, lng, polygonJson]
+         influence_polygon=EXCLUDED.influence_polygon, influence_area_m2=EXCLUDED.influence_area_m2,
+         crs_provenance=EXCLUDED.crs_provenance, updated_at=now()`,
+      [id, projectId, site.name || 'Untitled Recharge Site', lat, lng, polygonJson, crsProvenanceJson]
     );
     // Remove other site rows for this project to keep one active site record.
     await client.query('DELETE FROM recharge_sites WHERE project_id = $1 AND id <> $2', [projectId, id]);

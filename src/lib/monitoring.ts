@@ -4,6 +4,7 @@ import type {
   MonitoringWellSeries,
   WaterLevelMeasurementKind,
 } from '../types';
+import { readTabularRows, saveWorkbook, type ExportFormat } from './tabular';
 
 const STORAGE_KEY = 'gw-monitoring-dataset-v1';
 
@@ -1056,7 +1057,6 @@ export async function parseMonitoringFile(
   file: File,
   defaultKind: WaterLevelMeasurementKind
 ): Promise<ParsedMonitoringResult> {
-  const XLSX = await import('xlsx');
   const errors: string[] = [];
   const suggestedName =
     file.name
@@ -1064,29 +1064,10 @@ export async function parseMonitoringFile(
       .replace(/[_-]+/g, ' ')
       .trim() || 'Groundwater Monitoring Dataset';
 
-  let workbook;
-  try {
-    const isCsv = /\.csv$/i.test(file.name) || file.type === 'text/csv';
-    if (isCsv) {
-      workbook = XLSX.read(await file.text(), { type: 'string' });
-    } else {
-      workbook = XLSX.read(await file.arrayBuffer(), { type: 'array' });
-    }
-  } catch {
-    return { wells: [], errors: ['Could not read the spreadsheet file.'], suggestedName };
+  const { rows, error } = await readTabularRows(file);
+  if (error) {
+    return { wells: [], errors: [error], suggestedName };
   }
-
-  const sheetName = workbook.SheetNames[0];
-  const sheet = sheetName ? workbook.Sheets[sheetName] : undefined;
-  if (!sheet) {
-    return { wells: [], errors: ['The workbook does not contain any sheets.'], suggestedName };
-  }
-
-  const rows = XLSX.utils.sheet_to_json<unknown[]>(sheet, {
-    header: 1,
-    defval: '',
-    blankrows: false,
-  });
   if (rows.length < 2) {
     return {
       wells: [],
@@ -1235,7 +1216,7 @@ function setColumnWidths(sheet: Record<string, unknown>, widths: number[]): void
   sheet['!cols'] = widths.map((width) => ({ wch: width }));
 }
 
-export async function downloadMonitoringTemplate(): Promise<void> {
+export async function downloadMonitoringTemplate(format: ExportFormat = 'xlsx'): Promise<void> {
   const XLSX = await import('xlsx');
   const workbook = XLSX.utils.book_new();
 
@@ -1286,10 +1267,13 @@ export async function downloadMonitoringTemplate(): Promise<void> {
   setColumnWidths(instructionSheet, [24, 12, 92]);
   XLSX.utils.book_append_sheet(workbook, instructionSheet, 'Instructions');
 
-  XLSX.writeFile(workbook, 'groundwater-monitoring-template.xlsx');
+  saveWorkbook(XLSX, workbook, 'groundwater-monitoring-template', format);
 }
 
-export async function exportMonitoringDataset(dataset: MonitoringDataset): Promise<void> {
+export async function exportMonitoringDataset(
+  dataset: MonitoringDataset,
+  format: ExportFormat = 'xlsx'
+): Promise<void> {
   const XLSX = await import('xlsx');
   const workbook = XLSX.utils.book_new();
   const stats = computeDatasetStats(dataset);
@@ -1392,5 +1376,5 @@ export async function exportMonitoringDataset(dataset: MonitoringDataset): Promi
   setColumnWidths(projectSheet, [32, 40]);
   XLSX.utils.book_append_sheet(workbook, projectSheet, 'Dataset Summary');
 
-  XLSX.writeFile(workbook, `${slugify(dataset.name)}-monitoring.xlsx`);
+  saveWorkbook(XLSX, workbook, `${slugify(dataset.name)}-monitoring`, format);
 }

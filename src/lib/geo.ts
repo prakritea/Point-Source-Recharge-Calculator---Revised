@@ -5,6 +5,7 @@ import intersect from '@turf/intersect';
 import { featureCollection, point, polygon as turfPolygon } from '@turf/helpers';
 import type { Feature, FeatureCollection, Polygon } from 'geojson';
 import type {
+  CrsProvenance,
   GeoPolygon,
   GroundwaterMeasurement,
   LatLng,
@@ -12,8 +13,53 @@ import type {
   RechargeSite,
 } from '../types';
 
+// The application stores and computes geometry in EPSG:4326 because Leaflet and
+// Turf.js work in WGS 84 longitude/latitude. This is the computation CRS only;
+// it is NOT evidence that incoming coordinates were produced in WGS 84.
 export const GEO_CRS_NAME = 'EPSG:4326 (WGS 84 longitude/latitude)';
-export const GEO_CRS_NOTE = 'Coordinates are interpreted as WGS 84 decimal degrees. Area is computed geodesically by Turf.js over WGS 84.';
+export const GEO_CRS_NOTE =
+  'Geometry is stored and area is computed in EPSG:4326 (WGS 84). The source coordinate reference system must be declared separately; the app does not infer or silently reproject it.';
+
+export function createEmptyCrsProvenance(): CrsProvenance {
+  return {
+    declaredCrsName: '',
+    epsgCode: '',
+    coordinateUnits: '',
+    source: '',
+    transformationHistory: '',
+    geometryValidationStatus: 'unvalidated',
+    reviewer: '',
+    reviewDate: '',
+    approvalStatus: 'pending',
+    notes: '',
+  };
+}
+
+export function crsProvenanceWarnings(record?: CrsProvenance | null): string[] {
+  if (!record) return ['No CRS provenance recorded; coordinates are not validated.'];
+  const warnings: string[] = [];
+  if (!record.declaredCrsName.trim()) warnings.push('Declared CRS name is missing.');
+  if (!record.epsgCode.trim()) warnings.push('EPSG code is missing.');
+  if (!record.coordinateUnits.trim()) warnings.push('Coordinate units are missing.');
+  if (!record.source.trim()) warnings.push('Coordinate source is missing.');
+  if (!record.transformationHistory.trim()) {
+    warnings.push('Transformation history is missing (record "None" when no transformation was applied).');
+  }
+  if (record.geometryValidationStatus === 'unvalidated') warnings.push('Geometry/provenance validation is not complete.');
+  if (record.geometryValidationStatus === 'failed') warnings.push('Geometry validation is recorded as failed.');
+  if (!record.reviewer.trim()) warnings.push('Reviewer is missing.');
+  if (!record.reviewDate.trim()) warnings.push('Review date is missing.');
+  if (record.approvalStatus !== 'approved') warnings.push('CRS provenance is not approved for project use.');
+  return warnings;
+}
+
+export function isCrsProvenanceApproved(record?: CrsProvenance | null): boolean {
+  return Boolean(record) && record!.approvalStatus === 'approved' && record!.geometryValidationStatus === 'validated';
+}
+
+export function isCrsProvenanceComplete(record?: CrsProvenance | null): boolean {
+  return crsProvenanceWarnings(record).length === 0;
+}
 
 export function latLngsToRing(points: LatLng[]): number[][] {
   if (points.length === 0) return [];
@@ -311,6 +357,7 @@ export function createEmptySite(): RechargeSite {
     name: 'Untitled Recharge Site',
     structureLocation: null,
     influencePolygon: null,
+    crsProvenance: null,
     wells: [],
     createdAt: now,
     updatedAt: now,
@@ -334,6 +381,7 @@ export function buildSiteGeoJson(site: RechargeSite): FeatureCollection & { crs?
         siteId: site.id,
         siteName: site.name,
         areaM2: polygonAreaM2(site.influencePolygon),
+        crsProvenance: site.crsProvenance ?? null,
       },
       geometry: site.influencePolygon,
     });
@@ -341,7 +389,12 @@ export function buildSiteGeoJson(site: RechargeSite): FeatureCollection & { crs?
   if (site.structureLocation) {
     features.push({
       type: 'Feature',
-      properties: { kind: 'recharge-structure', siteId: site.id, siteName: site.name },
+      properties: {
+        kind: 'recharge-structure',
+        siteId: site.id,
+        siteName: site.name,
+        crsProvenance: site.crsProvenance ?? null,
+      },
       geometry: { type: 'Point', coordinates: [site.structureLocation.lng, site.structureLocation.lat] },
     });
   }
@@ -356,6 +409,7 @@ export function buildSiteGeoJson(site: RechargeSite): FeatureCollection & { crs?
         depth: well.depth ?? null,
         netRiseM: wellRise(well),
         measurements: well.measurements,
+        crsProvenance: site.crsProvenance ?? null,
       },
       geometry: { type: 'Point', coordinates: [well.location.lng, well.location.lat] },
     });

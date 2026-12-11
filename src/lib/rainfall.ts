@@ -16,6 +16,7 @@ import {
   pearson,
   waterTableValue,
 } from './monitoring';
+import { readTabularRows, saveWorkbook, type ExportFormat } from './tabular';
 
 const STORAGE_KEY = 'gw-rainfall-dataset-v1';
 
@@ -810,37 +811,17 @@ export interface ParsedRainfallResult {
 }
 
 export async function parseRainfallFile(file: File): Promise<ParsedRainfallResult> {
-  const XLSX = await import('xlsx');
   const errors: string[] = [];
   const suggestedName =
     file.name
       .replace(/\.[^.]+$/, '')
       .replace(/[_-]+/g, ' ')
       .trim() || 'Rainfall Dataset';
-
-  let workbook;
-  try {
-    const isCsv = /\.csv$/i.test(file.name) || file.type === 'text/csv';
-    if (isCsv) {
-      workbook = XLSX.read(await file.text(), { type: 'string' });
-    } else {
-      workbook = XLSX.read(await file.arrayBuffer(), { type: 'array' });
-    }
-  } catch {
-    return { entries: [], errors: ['Could not read the spreadsheet file.'], suggestedName };
+  const { rows, error } = await readTabularRows(file);
+  if (error) {
+    return { entries: [], errors: [error], suggestedName };
   }
 
-  const sheetName = workbook.SheetNames[0];
-  const sheet = sheetName ? workbook.Sheets[sheetName] : undefined;
-  if (!sheet) {
-    return { entries: [], errors: ['The workbook does not contain any sheets.'], suggestedName };
-  }
-
-  const rows = XLSX.utils.sheet_to_json<unknown[]>(sheet, {
-    header: 1,
-    defval: '',
-    blankrows: false,
-  });
   if (rows.length < 2) {
     return {
       entries: [],

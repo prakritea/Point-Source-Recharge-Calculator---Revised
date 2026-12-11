@@ -1,6 +1,6 @@
 {
   "runStatus": "NOT_RUN",
-  "checkedAt": "2026-12-10T09:37:32.906Z",
+  "checkedAt": "2026-12-11T04:31:15.987Z",
   "python": "python3",
   "environment": {
     "pythonAvailable": true,
@@ -14,7 +14,7 @@
       "A modflow6 executable was not found on PATH or MODFLOW6_EXE.",
       "The built-in NumPy preview solver can still run."
     ],
-    "checkedAt": "2026-12-10T09:37:32Z"
+    "checkedAt": "2026-12-11T04:31:15Z"
   },
   "reason": "FloPy and/or a MODFLOW 6 executable are not available in this environment.",
   "passed": false,
