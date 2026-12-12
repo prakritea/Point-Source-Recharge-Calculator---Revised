@@ -38,6 +38,7 @@ import {
   parseRainfallFile,
   saveLocalRainfallDataset,
 } from '../lib/rainfall';
+import type { ExportFormat } from '../lib/tabular';
 import {
   createEmptyMonitoringDataset,
   createSampleMonitoringDataset,
@@ -112,6 +113,7 @@ export default function RainfallWorkspace({ onNavigateToMonitoring }: RainfallWo
   );
   const [status, setStatus] = useState<StatusMessage | null>(null);
   const [busy, setBusy] = useState(false);
+  const [exportFormat, setExportFormat] = useState<ExportFormat>('xlsx');
   const [chartMode, setChartMode] = useState<'monthly' | 'annual'>('monthly');
   const [entryFilter, setEntryFilter] = useState<'all' | RainfallResolution>('monthly');
   const [newResolution, setNewResolution] = useState<RainfallResolution>('monthly');
@@ -361,8 +363,8 @@ export default function RainfallWorkspace({ onNavigateToMonitoring }: RainfallWo
   const handleTemplate = async () => {
     setBusy(true);
     try {
-      await downloadRainfallTemplate();
-      setStatus({ tone: 'ok', text: 'Rainfall Excel template downloaded.' });
+      await downloadRainfallTemplate(exportFormat);
+      setStatus({ tone: 'ok', text: `Rainfall template downloaded as ${exportFormat.toUpperCase()}.` });
     } catch {
       setStatus({ tone: 'error', text: 'Could not generate the rainfall template.' });
     } finally {
@@ -384,9 +386,10 @@ export default function RainfallWorkspace({ onNavigateToMonitoring }: RainfallWo
       await exportRainfallAnalysis(
         dataset,
         groundwater.dataset.wells.length > 0 ? groundwater.dataset : null,
-        maxLag
+        maxLag,
+        exportFormat
       );
-      setStatus({ tone: 'ok', text: 'Rainfall and correlation analysis exported to Excel.' });
+      setStatus({ tone: 'ok', text: `Rainfall and correlation analysis exported as ${exportFormat.toUpperCase()}.` });
     } catch {
       setStatus({ tone: 'error', text: 'Could not export the rainfall analysis.' });
     } finally {
@@ -1526,6 +1529,16 @@ export default function RainfallWorkspace({ onNavigateToMonitoring }: RainfallWo
                   }}
                 />
               </label>
+              <select
+                value={exportFormat}
+                onChange={(e) => setExportFormat(e.target.value as ExportFormat)}
+                aria-label="Export format"
+                className="px-2 py-1.5 text-[10px] font-semibold rounded-lg border border-slate-200 text-slate-600 bg-white focus:outline-none focus:border-indigo-500 cursor-pointer"
+              >
+                <option value="xlsx">Excel (.xlsx)</option>
+                <option value="csv">CSV (.csv)</option>
+                <option value="txt">Text (.txt)</option>
+              </select>
               <button
                 type="button"
                 onClick={() => void handleTemplate()}

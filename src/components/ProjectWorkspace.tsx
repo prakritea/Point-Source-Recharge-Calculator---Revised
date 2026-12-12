@@ -26,6 +26,7 @@ import { STRUCTURE_CATEGORIES } from '../types';
 import RechargeBoreCapacity from './RechargeBoreCapacity';
 import CrsProvenanceEditor from './CrsProvenanceEditor';
 import { formatArea, parseGeoPolygonInput } from '../lib/geo';
+import type { ExportFormat } from '../lib/tabular';
 import {
   categoryColor,
   categoryLabel,
@@ -33,7 +34,7 @@ import {
   createEmptyProject,
   createSampleProject,
   downloadStructureTemplate,
-  exportProjectToExcel,
+  exportProjectData,
   loadLocalProject,
   newProjectId,
   parseStructuresFile,
@@ -65,6 +66,7 @@ export default function ProjectWorkspace({ storageChangeM3 = null }: ProjectWork
   const [recharge, setRecharge] = useState('');
   const [status, setStatus] = useState<StatusMessage | null>(null);
   const [busy, setBusy] = useState(false);
+  const [exportFormat, setExportFormat] = useState<ExportFormat>('xlsx');
   const [overlapReviewed, setOverlapReviewed] = useState(false);
   const [geometryStructureId, setGeometryStructureId] = useState('');
   const [geometryText, setGeometryText] = useState('');
@@ -229,10 +231,10 @@ export default function ProjectWorkspace({ storageChangeM3 = null }: ProjectWork
   const handleTemplate = async () => {
     setBusy(true);
     try {
-      await downloadStructureTemplate();
-      setStatus({ tone: 'ok', text: 'Excel template downloaded.' });
+      await downloadStructureTemplate(exportFormat);
+      setStatus({ tone: 'ok', text: `Template downloaded as ${exportFormat.toUpperCase()}.` });
     } catch {
-      setStatus({ tone: 'error', text: 'Could not generate the Excel template.' });
+      setStatus({ tone: 'error', text: 'Could not generate the template.' });
     } finally {
       setBusy(false);
     }
@@ -249,8 +251,8 @@ export default function ProjectWorkspace({ storageChangeM3 = null }: ProjectWork
     }
     setBusy(true);
     try {
-      await exportProjectToExcel(project, summary);
-      setStatus({ tone: 'ok', text: 'Project results exported to Excel.' });
+      await exportProjectData(project, summary, exportFormat);
+      setStatus({ tone: 'ok', text: `Project results exported to ${exportFormat.toUpperCase()}.` });
     } catch {
       setStatus({ tone: 'error', text: 'Could not export the project results.' });
     } finally {
@@ -1089,6 +1091,16 @@ export default function ProjectWorkspace({ storageChangeM3 = null }: ProjectWork
                   }}
                 />
               </label>
+              <select
+                value={exportFormat}
+                onChange={(e) => setExportFormat(e.target.value as ExportFormat)}
+                aria-label="Export format"
+                className="px-2 py-1.5 text-[10px] font-semibold rounded-lg border border-slate-200 text-slate-600 bg-white focus:outline-none focus:border-indigo-500 cursor-pointer"
+              >
+                <option value="xlsx">Excel (.xlsx)</option>
+                <option value="csv">CSV (.csv)</option>
+                <option value="txt">Text (.txt)</option>
+              </select>
               <button
                 type="button"
                 onClick={() => void handleTemplate()}

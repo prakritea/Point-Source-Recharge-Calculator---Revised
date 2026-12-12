@@ -927,7 +927,7 @@ function setColumnWidths(sheet: Record<string, unknown>, widths: number[]): void
   sheet['!cols'] = widths.map((width) => ({ wch: width }));
 }
 
-export async function downloadRainfallTemplate(): Promise<void> {
+export async function downloadRainfallTemplate(format: ExportFormat = 'xlsx'): Promise<void> {
   const XLSX = await import('xlsx');
   const workbook = XLSX.utils.book_new();
 
@@ -980,7 +980,7 @@ export async function downloadRainfallTemplate(): Promise<void> {
   setColumnWidths(instructionSheet, [26, 12, 96]);
   XLSX.utils.book_append_sheet(workbook, instructionSheet, 'Instructions');
 
-  XLSX.writeFile(workbook, 'rainfall-data-template.xlsx');
+  saveWorkbook(XLSX, workbook, 'rainfall-data-template', format);
 }
 
 function resolutionLabel(value: RainfallResolution): string {
@@ -990,7 +990,8 @@ function resolutionLabel(value: RainfallResolution): string {
 export async function exportRainfallAnalysis(
   dataset: RainfallDataset,
   monitoring: MonitoringDataset | null,
-  maxLag: number
+  maxLag: number,
+  format: ExportFormat = 'xlsx'
 ): Promise<void> {
   const XLSX = await import('xlsx');
   const workbook = XLSX.utils.book_new();
@@ -1172,5 +1173,5 @@ export async function exportRainfallAnalysis(
   setColumnWidths(notesSheet, [32, 110]);
   XLSX.utils.book_append_sheet(workbook, notesSheet, 'Notes');
 
-  XLSX.writeFile(workbook, `${slugify(dataset.name)}-rainfall-analysis.xlsx`);
+  saveWorkbook(XLSX, workbook, `${slugify(dataset.name)}-rainfall-analysis`, format);
 }
