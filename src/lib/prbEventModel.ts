@@ -130,12 +130,12 @@ export function parseLayers(text: string): PrbLayer[] {
 
 export function validate(o: PrbSettingsInput): PrbSettings {
   const fields = {
-    pitArea: [0.001, 1e6, 'Pit ponding area (m²)'],
-    maxDepth: [0.001, 20, 'Depth to overflow (m)'],
-    initialDepth: [0, 20, 'Initial ponding (m)'],
+    pitArea: [0.001, 1e6, 'Cross Section Area (m²)'],
+    maxDepth: [0.001, 20, 'Depth of Flow (m)'],
+    initialDepth: [0, 20, 'Total Elevation (m)'],
     mediaArea: [0.001, 1e6, 'Filter flow area (m²)'],
-    baseHead: [-1000, 1000, 'Baseline driving head (m)'],
-    conductance: [0, 1e6, 'Bore conductance (L/s per m)'],
+    baseHead: [-1000, 1000, 'Bottom Elevation (m)'],
+    conductance: [0, 1e6, 'Conductance (L/s per m)'],
     cap: [0, 1e6, 'Bore test cap (L/s)'],
     target: [0, 1e12, 'Target (L)'],
     catchment: [0.001, 1e9, 'Catchment area (m²)'],
@@ -146,7 +146,7 @@ export function validate(o: PrbSettingsInput): PrbSettings {
       ([k, [a, b, l]]) => [k, bound(num((o as unknown as Record<string, unknown>)[k], l), a, b, l)]
     )
   ) as unknown as PrbSettings;
-  if (result.initialDepth > result.maxDepth) fail('Initial ponding cannot exceed the overflow depth.');
+  if (result.initialDepth > result.maxDepth) fail('Total elevation cannot exceed the depth of flow.');
   return result;
 }
 

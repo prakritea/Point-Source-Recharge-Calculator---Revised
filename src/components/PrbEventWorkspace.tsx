@@ -187,12 +187,12 @@ export default function PrbEventWorkspace() {
           <h3 className="font-display font-bold text-slate-800 text-sm">Structure and test inputs</h3>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             {[
-              ['pitArea', 'Pit ponding area (m²)'],
-              ['maxDepth', 'Depth to overflow (m)'],
-              ['initialDepth', 'Initial ponding depth (m)'],
+              ['pitArea', 'Cross Section Area (m²)'],
+              ['maxDepth', 'Depth of Flow (m)'],
+              ['initialDepth', 'Total Elevation (m)'],
               ['mediaArea', 'Filter flow area (m²)'],
-              ['baseHead', 'Baseline driving head (m)'],
-              ['conductance', 'Bore conductance (L/s per m)'],
+              ['baseHead', 'Bottom Elevation (m)'],
+              ['conductance', 'Conductance (L/s per m)'],
               ['cap', 'Tested bore rate cap (L/s)'],
               ['target', 'Event target (L; optional)'],
             ].map(([key, label]) => (
@@ -203,7 +203,7 @@ export default function PrbEventWorkspace() {
               </label>
             ))}
           </div>
-          <p className="text-[10px] text-slate-400 leading-relaxed">Baseline head is the inlet-to-receiving hydraulic head difference without ponding, using one datum. Do not enter bore depth. Fit bore conductance and cap from an acceptance test, not a pumping yield.</p>
+          <p className="text-[10px] text-slate-400 leading-relaxed">Bottom elevation is the inlet-to-receiving hydraulic head difference without ponding, using one datum. Do not enter bore depth. Fit conductance and cap from an acceptance test, not a pumping yield.</p>
           <label className="block space-y-1">
             <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Filter layers: name, thickness (m), saturated K (m/s)</span>
             <textarea value={layers} onChange={(e) => { setLayers(e.target.value); markChanged(); }} rows={4}
