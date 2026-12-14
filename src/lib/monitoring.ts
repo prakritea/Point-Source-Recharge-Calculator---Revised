@@ -5,6 +5,7 @@ import type {
   WaterLevelMeasurementKind,
 } from '../types';
 import { readTabularRows, saveWorkbook, type ExportFormat } from './tabular';
+import { type ColumnSpec, findBestColumn } from './columns';
 
 const STORAGE_KEY = 'gw-monitoring-dataset-v1';
 
@@ -787,95 +788,121 @@ export function normalizeHeader(value: unknown): string {
     .replace(/^_+|_+$/g, '');
 }
 
-const HEADER_ALIASES: Record<string, string[]> = {
-  well: [
-    'well_name',
-    'well',
-    'monitoring_well',
-    'observation_well',
-    'well_id',
-    'wellname',
-    'site',
-    'site_name',
-    'location',
-    'name',
-  ],
-  date: [
-    'date',
-    'measured_on',
-    'measurement_date',
-    'reading_date',
-    'sampling_date',
-    'year_month',
-    'month',
-    'period',
-    'time',
-    'datetime',
-    'reading_month',
-  ],
-  waterLevel: [
-    'water_level',
-    'water_level_m',
-    'groundwater_level',
-    'ground_water_level',
-    'groundwater_level_m',
-    'level',
-    'depth',
-    'depth_to_water',
-    'depth_to_water_level',
-    'depth_below_ground_level',
-    'depth_below_ground',
-    'static_water_level',
-    'gwl',
-    'water_depth',
-    'elevation',
-    'groundwater_elevation',
-    'water_level_elevation',
-    'water_table_elevation',
-    'm_bgl',
-    'm_amsl',
-    'water_table',
-    'water_table_level',
-  ],
-  kind: [
-    'measurement_kind',
-    'measurement_type',
-    'level_type',
-    'level_kind',
-    'water_level_type',
-    'datum',
-    'kind',
-    'measurement',
-  ],
-  rainfall: [
-    'rainfall_mm',
-    'rainfall',
-    'rain',
-    'rain_mm',
-    'precipitation_mm',
-    'precipitation',
-    'precip_mm',
-    'precip',
-  ],
-};
+const COLUMN_SPECS = {
+  well: {
+    include: [
+      'well_name',
+      'well',
+      'wellname',
+      'monitoring_well',
+      'observation_well',
+      'well_id',
+      'borehole',
+      'bore',
+      'piezometer',
+      'site_name',
+      'site',
+      'station',
+      'location',
+      'name',
+      'id',
+    ],
+    exclude: ['date', 'year', 'month', 'rainfall', 'rain', 'water', 'level'],
+  } as ColumnSpec,
+  date: {
+    include: [
+      'date',
+      'measured_on',
+      'measurement_date',
+      'reading_date',
+      'sampling_date',
+      'sample_date',
+      'observation_date',
+      'year_month',
+      'month_year',
+      'reading_month',
+      'month',
+      'period',
+      'time',
+      'datetime',
+      'day',
+    ],
+    exclude: ['water', 'level', 'rainfall', 'rain', 'precip'],
+  } as ColumnSpec,
+  waterLevel: {
+    include: [
+      'water_level',
+      'water_level_m',
+      'groundwater_level',
+      'ground_water_level',
+      'groundwater_level_m',
+      'groundwater',
+      'level',
+      'depth',
+      'depth_to_water',
+      'depth_to_water_level',
+      'depth_below_ground_level',
+      'depth_below_ground',
+      'static_water_level',
+      'gwl',
+      'water_depth',
+      'elevation',
+      'groundwater_elevation',
+      'water_level_elevation',
+      'water_table_elevation',
+      'water_table',
+      'water_table_level',
+      'water_altitude',
+      'head',
+      'm_bgl',
+      'm_amsl',
+      'mbgl',
+      'mamsl',
+    ],
+    exclude: [
+      'rainfall',
+      'rain',
+      'precip',
+      'precipitation',
+      'temperature',
+      'quality',
+      'tds',
+      'ph',
+      'ec',
+      'date',
+      'year',
+    ],
+  } as ColumnSpec,
+  kind: {
+    include: [
+      'measurement_kind',
+      'measurement_type',
+      'level_type',
+      'level_kind',
+      'water_level_type',
+      'datum',
+      'kind',
+      'measurement',
+      'type',
+    ],
+    exclude: ['rainfall', 'date'],
+  } as ColumnSpec,
+  rainfall: {
+    include: [
+      'rainfall_mm',
+      'rainfall',
+      'rain',
+      'rain_mm',
+      'precipitation_mm',
+      'precipitation',
+      'precip_mm',
+      'precip',
+    ],
+  } as ColumnSpec,
+} satisfies Record<string, ColumnSpec>;
 
-function matchesHeader(header: string, aliases: string[]): boolean {
-  if (aliases.includes(header)) return true;
-  return aliases.some((alias) => {
-    if (!header.startsWith(alias)) return false;
-    const remainder = header.slice(alias.length);
-    return (
-      remainder.length > 0 &&
-      /^(?:_(?:m|mbgl|mamsl|masl|mmsl|metre|meter|metres|meters|ft|feet|cm|mm|bgl|amsl|asl|msl|rl|in))+$/.test(
-        remainder
-      )
-    );
-  });
-}
-
-function findColumn(headers: string[], field: keyof typeof HEADER_ALIASES): number {
-  const aliases = HEADER_ALIASES[field];
-  return headers.findIndex((header) => matchesHeader(header, aliases));
+function findColumn(headers: string[], field: keyof typeof COLUMN_SPECS): number {
+  return findBestColumn(headers, COLUMN_SPECS[field])?.index ?? -1;
 }
 
 function parseMeasurementKind(value: unknown): WaterLevelMeasurementKind | null {

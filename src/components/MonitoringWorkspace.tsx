@@ -1230,8 +1230,8 @@ export default function MonitoringWorkspace({
               Excel import &amp; export
             </h3>
             <p className="text-[10px] text-slate-400 leading-relaxed">
-              Import columns: <code className="font-mono">Well Name, Date, Water Level, Measurement Type,
-              Rainfall (mm)</code>. CSV files are also accepted.
+              Columns are auto-detected from names such as <code className="font-mono">Well Name, Date, Water Level, Measurement Type,
+              Rainfall (mm)</code>; extra columns are ignored. CSV, TSV and TXT files are also accepted.
             </p>
             <div>
               <label className="block text-[9px] font-bold uppercase tracking-wider text-slate-400 mb-1">

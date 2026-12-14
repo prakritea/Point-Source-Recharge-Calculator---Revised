@@ -1,4 +1,5 @@
 import type { MeasurementSeason } from '../types';
+import { type ColumnSpec, findBestColumn } from './columns';
 
 export interface ParsedWellRow {
   wellName: string;
@@ -49,28 +50,39 @@ function normalizeHeader(header: string): string {
   return header.toLowerCase().replace(/[\s-]+/g, '_').replace(/[^a-z0-9_]/g, '');
 }
 
-const HEADER_ALIASES: Record<string, string[]> = {
-  wellName: ['well_name', 'well', 'name', 'wellname', 'observation_well', 'well_id'],
-  lat: ['latitude', 'lat', 'y'],
-  lng: ['longitude', 'lng', 'lon', 'long', 'x'],
-  date: ['date', 'measurement_date', 'measured_on', 'reading_date', 'sampled_on'],
-  waterLevel: [
-    'water_level',
-    'water_level_m',
-    'waterlevel',
-    'level',
-    'depth',
-    'gwl',
-    'water_level_mbgl',
-    'm_bgl',
-    'depth_to_water',
-  ],
-  season: ['season', 'period', 'measurement_season', 'monsoon_season'],
+const COLUMN_SPECS: Record<string, ColumnSpec> = {
+  wellName: {
+    include: ['well_name', 'well', 'wellname', 'name', 'observation_well', 'well_id', 'site', 'site_name'],
+    exclude: ['date', 'water', 'level'],
+  },
+  lat: { include: ['latitude', 'lat', 'y'] },
+  lng: { include: ['longitude', 'lng', 'lon', 'long', 'x'] },
+  date: {
+    include: ['date', 'measurement_date', 'measured_on', 'reading_date', 'sampled_on', 'sample_date'],
+    exclude: ['water', 'level', 'rainfall'],
+  },
+  waterLevel: {
+    include: [
+      'water_level',
+      'water_level_m',
+      'water_level_mbgl',
+      'waterlevel',
+      'groundwater_level',
+      'level',
+      'depth',
+      'depth_to_water',
+      'gwl',
+      'm_bgl',
+      'mbgl',
+    ],
+    exclude: ['rainfall', 'rain', 'precip', 'date'],
+  },
+  season: { include: ['season', 'period', 'measurement_season', 'monsoon_season'] },
 };
 
 function findColumn(headers: string[], field: string): number {
-  const aliases = HEADER_ALIASES[field] ?? [];
-  return headers.findIndex((h) => aliases.includes(h));
+  const spec = COLUMN_SPECS[field];
+  return spec ? (findBestColumn(headers, spec)?.index ?? -1) : -1;
 }
 
 export function normalizeSeason(value: string, date: string): MeasurementSeason {

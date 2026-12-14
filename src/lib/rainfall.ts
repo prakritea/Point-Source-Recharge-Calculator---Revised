@@ -10,13 +10,18 @@ import {
   type RainfallScatterPoint,
   formatMonth,
   monthlySeries,
-  normalizeHeader,
   parseMonitoringDate,
   parseNumber,
   pearson,
   waterTableValue,
 } from './monitoring';
-import { readTabularRows, saveWorkbook, type ExportFormat } from './tabular';
+import {
+  type ColumnMatch,
+  type ColumnSpec,
+  findBestColumn,
+  rankColumns,
+} from './columns';
+import { readTabularSheets, saveWorkbook, type ExportFormat } from './tabular';
 
 const STORAGE_KEY = 'gw-rainfall-dataset-v1';
 
@@ -673,21 +678,28 @@ export function computeWellRainfallScatter(
   }));
 }
 
-const HEADER_ALIASES = {
-  date: [
+const DATE_SPEC: ColumnSpec = {
+  include: [
     'date',
     'period',
     'month',
     'year',
     'time',
+    'day',
+    'datetime',
     'reading_date',
     'rainfall_date',
     'observation_date',
     'measured_on',
     'month_year',
     'year_month',
+    'date_period',
   ],
-  rainfall: [
+  exclude: ['normal', 'departure', 'anomaly', 'category', 'percent', 'index', 'deficit', 'surplus'],
+};
+
+const RAINFALL_SPEC: ColumnSpec = {
+  include: [
     'rainfall',
     'rain',
     'precipitation',
@@ -696,16 +708,47 @@ const HEADER_ALIASES = {
     'rain_mm',
     'precipitation_mm',
     'precip_mm',
+    'actual',
     'amount',
     'amount_mm',
     'total_rainfall',
     'rainfall_amount',
-    'mm',
     'rainfall_total',
     'monthly_rainfall',
     'annual_rainfall',
+    'mm',
+    'depth',
   ],
-  resolution: [
+  exclude: [
+    'normal',
+    'departure',
+    'anomaly',
+    'percent',
+    'percentage',
+    'category',
+    'index',
+    'deficit',
+    'surplus',
+    'average',
+    'avg',
+    'mean',
+    'median',
+    'maximum',
+    'max',
+    'minimum',
+    'min',
+    'sd',
+    'std',
+    'cv',
+    'days',
+    'count',
+    'number',
+  ],
+  bonus: ['mm', 'actual'],
+};
+
+const RESOLUTION_SPEC: ColumnSpec = {
+  include: [
     'resolution',
     'period_type',
     'periodtype',
@@ -719,14 +762,6 @@ const HEADER_ALIASES = {
     'timestep',
   ],
 };
-
-function findColumn(headers: string[], aliases: string[]): number {
-  return headers.findIndex((header) =>
-    aliases.some(
-      (alias) => header === alias || header.startsWith(`${alias}_`) || header.endsWith(`_${alias}`)
-    )
-  );
-}
 
 function parseResolutionText(value: unknown): RainfallResolution | null {
   const text = String(value ?? '')
@@ -810,6 +845,81 @@ export interface ParsedRainfallResult {
   suggestedName: string;
 }
 
+interface RainfallColumns {
+  headerRowIndex: number;
+  dateCol: number;
+  rainfallCol: number;
+  resolutionCol: number;
+  dateHeader: string;
+  rainfallHeader: string;
+}
+
+const HEADER_SCAN_LIMIT = 40;
+
+interface ColumnPair {
+  date: ColumnMatch;
+  value: ColumnMatch;
+  score: number;
+}
+
+function pairColumns(dateMatches: ColumnMatch[], valueMatches: ColumnMatch[]): ColumnPair[] {
+  const pairs: ColumnPair[] = [];
+  for (const date of dateMatches.slice(0, 6)) {
+    for (const value of valueMatches.slice(0, 6)) {
+      if (date.index === value.index) continue;
+      const shared = date.tokens.filter((token) => value.tokens.includes(token));
+      const resolutionHint = parseResolutionText(`${date.header} ${value.header}`);
+      let score = date.score + value.score;
+      if (resolutionHint) score += 40;
+      if (value.tokens.some((token) => ['rainfall', 'rain', 'precipitation', 'precip'].includes(token))) {
+        score += 15;
+      }
+      if (value.tokens.includes('mm')) score += 10;
+      if (shared.includes('cumulative')) score -= 5;
+      pairs.push({ date, value, score });
+    }
+  }
+  return pairs.sort((a, b) => b.score - a.score);
+}
+
+function findRainfallColumns(rows: unknown[][]): RainfallColumns | null {
+  for (let i = 0; i < Math.min(rows.length, HEADER_SCAN_LIMIT); i += 1) {
+    const headers = (rows[i] ?? []).map((cell) => String(cell ?? ''));
+    const dateMatches = rankColumns(headers, DATE_SPEC);
+    const valueMatches = rankColumns(headers, RAINFALL_SPEC);
+    if (dateMatches.length === 0 || valueMatches.length === 0) continue;
+
+    const best = pairColumns(dateMatches, valueMatches)[0];
+    if (!best) continue;
+    const resolutionCol = findBestColumn(headers, RESOLUTION_SPEC);
+
+    return {
+      headerRowIndex: i,
+      dateCol: best.date.index,
+      rainfallCol: best.value.index,
+      resolutionCol: resolutionCol?.index ?? -1,
+      dateHeader: best.date.header,
+      rainfallHeader: best.value.header,
+    };
+  }
+  return null;
+}
+
+function describeDetectedHeaders(sheets: { rows: unknown[][] }[]): string {
+  for (const sheet of sheets) {
+    const row = sheet.rows.find((cells) => cells.some((cell) => String(cell ?? '').trim() !== ''));
+    if (!row) continue;
+    const labels = row
+      .map((cell) => String(cell ?? '').trim())
+      .filter((cell) => cell !== '')
+      .slice(0, 8);
+    if (labels.length > 0) {
+      return ` Detected: ${labels.map((label) => `"${label}"`).join(', ')}.`;
+    }
+  }
+  return '';
+}
+
 export async function parseRainfallFile(file: File): Promise<ParsedRainfallResult> {
   const errors: string[] = [];
   const suggestedName =
@@ -817,9 +927,32 @@ export async function parseRainfallFile(file: File): Promise<ParsedRainfallResul
       .replace(/\.[^.]+$/, '')
       .replace(/[_-]+/g, ' ')
       .trim() || 'Rainfall Dataset';
-  const { rows, error } = await readTabularRows(file);
+  const { sheets, error } = await readTabularSheets(file);
   if (error) {
     return { entries: [], errors: [error], suggestedName };
+  }
+
+  let rows: unknown[][] = [];
+  let columns: RainfallColumns | null = null;
+  for (const sheet of sheets) {
+    if (sheet.rows.length < 2) continue;
+    const found = findRainfallColumns(sheet.rows);
+    if (found) {
+      rows = sheet.rows;
+      columns = found;
+      break;
+    }
+    if (rows.length === 0) rows = sheet.rows;
+  }
+
+  if (!columns) {
+    return {
+      entries: [],
+      errors: [
+        `Could not find date and rainfall columns. Expected headers such as "Date / Period" and "Rainfall (mm)".${describeDetectedHeaders(sheets)}`,
+      ],
+      suggestedName,
+    };
   }
 
   if (rows.length < 2) {
@@ -830,41 +963,12 @@ export async function parseRainfallFile(file: File): Promise<ParsedRainfallResul
     };
   }
 
-  let headerRowIndex = -1;
-  let dateCol = -1;
-  let rainfallCol = -1;
-  for (let i = 0; i < Math.min(rows.length, 15); i += 1) {
-    const candidate = (rows[i] ?? []).map(normalizeHeader);
-    const candidateDate = findColumn(candidate, HEADER_ALIASES.date);
-    const candidateRainfall = findColumn(
-      candidate.filter((_, index) => index !== candidateDate),
-      HEADER_ALIASES.rainfall
-    );
-    if (candidateDate !== -1 && candidateRainfall !== -1) {
-      headerRowIndex = i;
-      dateCol = candidateDate;
-      const adjusted = candidateRainfall >= candidateDate ? candidateRainfall + 1 : candidateRainfall;
-      rainfallCol = adjusted;
-      break;
-    }
-  }
-  if (headerRowIndex === -1 || dateCol === -1 || rainfallCol === -1) {
-    return {
-      entries: [],
-      errors: [
-        'Could not find date and rainfall columns. Expected headers such as "Date / Period" and "Rainfall (mm)".',
-      ],
-      suggestedName,
-    };
-  }
-
-  const headers = (rows[headerRowIndex] ?? []).map(normalizeHeader);
-  const resolutionCol = findColumn(headers, HEADER_ALIASES.resolution);
-  const dateHeader = headers[dateCol] ?? '';
+  const { headerRowIndex, dateCol, rainfallCol, resolutionCol, dateHeader, rainfallHeader } = columns;
   const dateState: DateParseState = {
     lastYear: new Date().getFullYear(),
     lastMonth: 0,
   };
+  const resolutionHint = `${dateHeader} ${rainfallHeader}`;
   const entries: RainfallEntry[] = [];
 
   for (let i = headerRowIndex + 1; i < rows.length; i += 1) {
@@ -879,7 +983,7 @@ export async function parseRainfallFile(file: File): Promise<ParsedRainfallResul
       continue;
     }
 
-    const resolution = inferResolution(rawDate, rawResolution, dateHeader);
+    const resolution = inferResolution(rawDate, rawResolution, resolutionHint);
     const date = parseRainfallDate(rawDate, resolution, dateState);
     if (!date) {
       errors.push(`${rowLabel}: invalid or missing date "${String(rawDate ?? '')}".`);

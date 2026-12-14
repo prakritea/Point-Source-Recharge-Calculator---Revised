@@ -94,9 +94,19 @@ function parseDelimitedRows(text: string): string[][] {
   return rows.filter((cells) => cells.some((cell) => String(cell).trim() !== ''));
 }
 
-export async function readTabularRows(file: File): Promise<TabularReadResult> {
+export interface TabularSheet {
+  name: string;
+  rows: unknown[][];
+}
+
+export interface TabularSheetsResult {
+  sheets: TabularSheet[];
+  error: string | null;
+}
+
+function isDelimitedFile(file: File): boolean {
   const type = (file.type || '').toLowerCase();
-  const isDelimited =
+  return (
     /\.(csv|txt|tsv)$/i.test(file.name) ||
     (!/\.(xlsx|xls)$/i.test(file.name) &&
       (type === 'text/csv' ||
@@ -105,14 +115,43 @@ export async function readTabularRows(file: File): Promise<TabularReadResult> {
         type === 'text/tab-separated-values' ||
         type === 'text/tsv' ||
         type === 'text/comma-separated-values' ||
-        type === 'application/vnd.ms-excel'));
+        type === 'application/vnd.ms-excel'))
+  );
+}
 
-  if (isDelimited) {
+function expandCollapsedRows(rows: unknown[][]): unknown[][] {
+  const nonEmpty = rows.filter((row) => row.some((cell) => String(cell ?? '').trim() !== ''));
+  if (nonEmpty.length === 0) return rows;
+  const singleColumn = nonEmpty.every(
+    (row) => row.filter((cell) => String(cell ?? '').trim() !== '').length <= 1
+  );
+  if (!singleColumn) return rows;
+  const text = nonEmpty
+    .map((row) => String(row.find((cell) => String(cell ?? '').trim() !== '') ?? ''))
+    .join('\n');
+  if (!/[,;\t]/.test(text)) return rows;
+  const expanded = parseDelimitedRows(text);
+  if (expanded.some((row) => row.length > 1)) return expanded;
+  const delimiter = detectDelimiter(text.split(/\r?\n/, 1)[0] ?? '');
+  const naive = nonEmpty.map((row) =>
+    String(row.find((cell) => String(cell ?? '').trim() !== '') ?? '')
+      .split(delimiter)
+      .map((value) => value.trim())
+  );
+  return naive.some((row) => row.length > 1) ? naive : rows;
+}
+
+export async function readTabularSheets(file: File): Promise<TabularSheetsResult> {
+  if (isDelimitedFile(file)) {
     try {
-      return { rows: parseDelimitedRows(await readTextFile(file)), error: null };
+      const rows = parseDelimitedRows(await readTextFile(file));
+      return {
+        sheets: [{ name: 'Sheet1', rows: expandCollapsedRows(rows) }],
+        error: null,
+      };
     } catch {
       return {
-        rows: [],
+        sheets: [],
         error: 'Could not read the text file. Use a plain-text CSV, TSV, or TXT file.',
       };
     }
@@ -121,22 +160,31 @@ export async function readTabularRows(file: File): Promise<TabularReadResult> {
   try {
     const XLSX = await import('xlsx');
     const workbook = XLSX.read(await file.arrayBuffer(), { type: 'array' });
-    const sheetName = workbook.SheetNames[0];
-    const sheet = sheetName ? workbook.Sheets[sheetName] : undefined;
-    if (!sheet) {
-      return { rows: [], error: 'The workbook does not contain any sheets.' };
+    if (workbook.SheetNames.length === 0) {
+      return { sheets: [], error: 'The workbook does not contain any sheets.' };
     }
-    return {
-      rows: XLSX.utils.sheet_to_json<unknown[]>(sheet, {
-        header: 1,
-        defval: '',
-        blankrows: false,
-      }),
-      error: null,
-    };
+    const sheets = workbook.SheetNames.map((name) => ({
+      name,
+      rows: expandCollapsedRows(
+        XLSX.utils.sheet_to_json<unknown[]>(workbook.Sheets[name], {
+          header: 1,
+          defval: '',
+          blankrows: false,
+        })
+      ),
+    }));
+    return { sheets, error: null };
   } catch {
-    return { rows: [], error: 'Could not read the spreadsheet file.' };
+    return { sheets: [], error: 'Could not read the spreadsheet file.' };
   }
+}
+
+export async function readTabularRows(file: File): Promise<TabularReadResult> {
+  const { sheets, error } = await readTabularSheets(file);
+  if (error) {
+    return { rows: [], error };
+  }
+  return { rows: sheets[0]?.rows ?? [], error: null };
 }
 
 export function downloadTextFile(filename: string, content: string, mime: string): void {

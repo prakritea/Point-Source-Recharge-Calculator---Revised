@@ -13,6 +13,7 @@ import {
   polygonIntersectionAreaM2,
 } from './geo';
 import { readTabularRows, saveWorkbook, type ExportFormat } from './tabular';
+import { type ColumnSpec, findBestColumn } from './columns';
 
 const STORAGE_KEY = 'gw-recharge-project-v1';
 
@@ -411,63 +412,73 @@ function normalizeHeader(value: unknown): string {
     .replace(/^_+|_+$/g, '');
 }
 
-const HEADER_ALIASES: Record<string, string[]> = {
-  name: [
-    'name',
-    'structure_name',
-    'structure',
-    'label',
-    'description',
-    'item',
-    'structure_label',
-  ],
-  category: [
-    'category',
-    'structure_type',
-    'structure_category',
-    'category_name',
-    'type',
-    'class',
-  ],
-  count: [
-    'count',
-    'number',
-    'quantity',
-    'qty',
-    'no',
-    'num',
-    'number_of_structures',
-    'number_of_structure',
-    'number_of_units',
-    'no_of_structures',
-    'structure_count',
-    'structures_count',
-    'units',
-  ],
-  recharge: [
-    'recharge_per_structure',
-    'recharge_per_structure_m',
-    'recharge_per_structure_m3',
-    'recharge_per_structure_m_3',
-    'recharge_per_structure_cubic_metre',
-    'recharge_per_structure_cubic_m',
-    'recharge_per_structure_cum',
-    'recharge_structure',
-    'recharge_per_unit',
-    'recharge_m3',
-    'recharge_cum',
-    'recharge_m',
-    'unit_recharge',
-    'recharge',
-    'q_m3',
-    'q_m_structure',
-    'q',
-  ],
-};
+const COLUMN_SPECS = {
+  name: {
+    include: [
+      'structure_name',
+      'structure_label',
+      'structure',
+      'name',
+      'label',
+      'description',
+      'item',
+      'asset',
+    ],
+    exclude: ['category', 'type', 'count', 'number', 'quantity', 'recharge', 'volume'],
+  } as ColumnSpec,
+  category: {
+    include: [
+      'structure_category',
+      'structure_type',
+      'category_name',
+      'category',
+      'class',
+      'type',
+    ],
+  } as ColumnSpec,
+  count: {
+    include: [
+      'number_of_structures',
+      'number_of_structure',
+      'number_of_units',
+      'no_of_structures',
+      'structures_count',
+      'structure_count',
+      'count',
+      'number',
+      'quantity',
+      'qty',
+      'units',
+      'num',
+      'no',
+    ],
+    exclude: ['recharge', 'volume', 'capacity', 'm3'],
+  } as ColumnSpec,
+  recharge: {
+    include: [
+      'recharge_per_structure',
+      'recharge_per_structure_m3',
+      'recharge_per_structure_cum',
+      'recharge_per_unit',
+      'recharge_structure',
+      'unit_recharge',
+      'recharge_m3',
+      'recharge_cum',
+      'recharge_volume',
+      'recharge',
+      'volume',
+      'capacity',
+      'storage',
+      'per_structure',
+      'q_m3',
+      'q',
+    ],
+    exclude: ['number', 'count', 'no', 'quantity'],
+  } as ColumnSpec,
+} satisfies Record<string, ColumnSpec>;
 
-function findColumn(headers: string[], field: keyof typeof HEADER_ALIASES): number {
-  const aliases = HEADER_ALIASES[field];
-  return headers.findIndex((header) => aliases.includes(header));
+function findColumn(headers: string[], field: keyof typeof COLUMN_SPECS): number {
+  return findBestColumn(headers, COLUMN_SPECS[field])?.index ?? -1;
 }
 
 function parseNumber(value: unknown): number {

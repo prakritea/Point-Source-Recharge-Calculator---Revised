@@ -1070,8 +1070,8 @@ export default function ProjectWorkspace({ storageChangeM3 = null }: ProjectWork
               Excel import &amp; export
             </h3>
             <p className="text-[10px] text-slate-400 leading-relaxed">
-              Import columns: <code className="font-mono">Structure Name, Category, Count, Recharge per Structure (m³)</code>. Here, the per-structure value is the calculator's indicative storage-change output.
-              CSV files are also accepted.
+              Columns are auto-detected from names such as <code className="font-mono">Structure Name, Category, Count, Recharge per Structure (m³)</code>; extra columns are ignored. Here, the per-structure value is the calculator's indicative storage-change output.
+              CSV, TSV and TXT files are also accepted.
             </p>
             <div className="flex flex-wrap gap-1.5">
               <label

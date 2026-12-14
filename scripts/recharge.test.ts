@@ -454,4 +454,18 @@ assert.equal(parsedRainfall.entries[6].date, '2026-08-25');
 approx(parsedRainfall.entries[6].amountMm, 51.9);
 assert.equal(parsedRainfall.entries[6].resolution, 'daily');
 
+const imdStyleCsv = [
+  'Cumulative Date,Cumulative Actual,Cumulative Normal,Cumulative Departure Per,Cumulative Category,Monthly Date,Monthly Actual,Monthly Normal,Monthly Departure Per,Monthly Category',
+  '2025-08-01,120.5,110,9.5,Excess,2025-08-01,45.2,40,5.2,Normal',
+  '2025-09-01,200.1,180,11.1,Excess,2025-09-01,79.6,70,13.7,Excess',
+].join('\r\n');
+const smartRainfall = await parseRainfallFile(
+  new File([imdStyleCsv], 'imd-rainfall.csv', { type: 'text/csv' })
+);
+assert.equal(smartRainfall.errors.length, 0);
+assert.equal(smartRainfall.entries.length, 2);
+assert.equal(smartRainfall.entries[0].date, '2025-08-01');
+approx(smartRainfall.entries[0].amountMm, 45.2);
+assert.equal(smartRainfall.entries[0].resolution, 'monthly');
+
 console.log('recharge, geometry, project, monitoring, rainfall, rainfall-event, hydrograph, and CRS tests passed');

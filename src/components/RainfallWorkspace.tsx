@@ -1508,8 +1508,8 @@ export default function RainfallWorkspace({ onNavigateToMonitoring }: RainfallWo
               Excel import &amp; export
             </h3>
             <p className="text-[10px] text-slate-400 leading-relaxed">
-              Import columns: <code className="font-mono">Resolution, Date / Period, Rainfall (mm)</code>.
-              Resolution is inferred when omitted. CSV files are also accepted.
+              Columns are auto-detected from names such as <code className="font-mono">Resolution, Date / Period, Rainfall (mm)</code>.
+              Extra columns are ignored, resolution is inferred when omitted, and common labels (for example Monthly Date / Monthly Actual) are recognised. CSV, TSV and TXT files are also accepted.
             </p>
             <div className="flex flex-wrap gap-1.5">
               <label
