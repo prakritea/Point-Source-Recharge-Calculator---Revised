@@ -21,9 +21,7 @@ import {
   Activity,
   CloudRain,
   FlaskConical,
-  Droplets,
-  ClipboardCheck,
-  LineChart
+  Droplets
 } from 'lucide-react';
 import { FORMATIONS, TOOLTIPS, GeologicalFormation } from './types';
 import Tooltip from './components/Tooltip';
@@ -36,8 +34,6 @@ import MonitoringWorkspace from './components/MonitoringWorkspace';
 import RainfallWorkspace from './components/RainfallWorkspace';
 import ModelLabWorkspace from './components/ModelLabWorkspace';
 import PrbEventWorkspace from './components/PrbEventWorkspace';
-import RainfallEventValidation from './components/RainfallEventValidation';
-import HydrographComparison from './components/HydrographComparison';
 import { apportionedRiseM, calculateStorageChangeM3 } from './lib/recharge';
 
 export default function App() {
@@ -64,18 +60,16 @@ export default function App() {
 
   // Workspace view
   const [activeView, setActiveView] = useState<
-    'calculator' | 'map' | 'project' | 'monitoring' | 'rainfall' | 'prb' | 'event' | 'hydrograph' | 'lab'
-  >('calculator');
+    'map' | 'calculator' | 'project' | 'monitoring' | 'rainfall' | 'prb' | 'lab'
+  >('map');
 
   const workspaceViews = [
-    { id: 'calculator', label: 'Storage-Change Calculator', Icon: Calculator },
     { id: 'map', label: 'GIS Mapping', Icon: MapIcon },
+    { id: 'calculator', label: 'Storage-Change Calculator', Icon: Calculator },
     { id: 'project', label: 'Multi-Structure Project', Icon: Boxes },
     { id: 'monitoring', label: 'Monitoring', Icon: Activity },
     { id: 'rainfall', label: 'Rainfall', Icon: CloudRain },
     { id: 'prb', label: 'PRB Event', Icon: Droplets },
-    { id: 'event', label: 'Event Validation', Icon: ClipboardCheck },
-    { id: 'hydrograph', label: 'Hydrograph', Icon: LineChart },
     { id: 'lab', label: 'Model Lab', Icon: FlaskConical },
   ] as const;
 
@@ -468,7 +462,7 @@ export default function App() {
             onGenerateAssessment={() => setActiveView('calculator')}
           />
         ) : activeView === 'project' ? (
-          <ProjectWorkspace storageChangeM3={pointSourceRecharge} />
+          <ProjectWorkspace />
         ) : activeView === 'monitoring' ? (
           <MonitoringWorkspace
             specificYield={specificYield}
@@ -479,19 +473,8 @@ export default function App() {
           <RainfallWorkspace onNavigateToMonitoring={() => setActiveView('monitoring')} />
         ) : activeView === 'prb' ? (
           <PrbEventWorkspace />
-        ) : activeView === 'event' ? (
-          <RainfallEventValidation />
-        ) : activeView === 'hydrograph' ? (
-          <HydrographComparison />
         ) : activeView === 'lab' ? (
-          <ModelLabWorkspace
-            base={{
-              specificYield: specificYield ?? 0,
-              netRiseM: netRiseGwl ?? 0,
-              apportionmentPct: Number.isFinite(apportionment) ? apportionment : 0,
-              areaInfluenceM2: areaInfluence ?? 0,
-            }}
-          />
+          <ModelLabWorkspace areaInfluenceM2={areaInfluence} />
         ) : (
         /* TWO COLUMN RESPONSIVE WORKSPACE */
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">

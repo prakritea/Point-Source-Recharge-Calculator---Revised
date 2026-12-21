@@ -1,26 +1,18 @@
 import React, { useState } from 'react';
-import { BarChart3, FlaskConical, Layers3, Sparkles } from 'lucide-react';
-import type { ScenarioBase } from '../lib/scenarios';
-import ScenarioSimulator from './ScenarioSimulator';
+import { FlaskConical, Layers3, Sparkles } from 'lucide-react';
 import AquiferVisualizer from './AquiferVisualizer';
 import NumericalModelWorkspace from './NumericalModelWorkspace';
 
 interface ModelLabWorkspaceProps {
-  base: ScenarioBase;
+  areaInfluenceM2: number | null;
 }
 
-type LabView = 'scenario' | 'aquifer' | 'model';
+type LabView = 'aquifer' | 'model';
 
-export default function ModelLabWorkspace({ base }: ModelLabWorkspaceProps) {
-  const [view, setView] = useState<LabView>('scenario');
+export default function ModelLabWorkspace({ areaInfluenceM2 }: ModelLabWorkspaceProps) {
+  const [view, setView] = useState<LabView>('aquifer');
 
-  const tabs: { id: LabView; label: string; description: string; Icon: typeof BarChart3 }[] = [
-    {
-      id: 'scenario',
-      label: 'What-if scenarios',
-      description: 'Compare recharge outcomes',
-      Icon: BarChart3,
-    },
+  const tabs: { id: LabView; label: string; description: string; Icon: typeof Layers3 }[] = [
     {
       id: 'aquifer',
       label: 'Aquifer visualiser',
@@ -46,12 +38,12 @@ export default function ModelLabWorkspace({ base }: ModelLabWorkspaceProps) {
             </span>
             <h2 className="font-display font-bold text-slate-900 text-xl">Model Lab</h2>
             <p className="text-xs text-slate-500 leading-relaxed">
-              Compare engineering scenarios and interpret a layered aquifer in 2D and 3D. The numerical MODFLOW lab requires a local Python bridge and a benchmark simulation; the hosted/public model API is not operational, so MODFLOW results are not available until local setup and benchmarking are completed.
+              Interpret a layered aquifer in 2D and 3D. The numerical MODFLOW lab requires a local Python bridge and a benchmark simulation; the hosted/public model API is not operational, so MODFLOW results are not available until local setup and benchmarking are completed.
             </p>
           </div>
           <div className="grid grid-cols-3 gap-2 text-center shrink-0">
             <div className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2">
-              <span className="block font-mono font-bold text-violet-700 text-base">3</span>
+              <span className="block font-mono font-bold text-violet-700 text-base">2</span>
               <span className="text-[9px] text-slate-500 uppercase tracking-wider font-semibold">Modules</span>
             </div>
             <div className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2">
@@ -66,7 +58,7 @@ export default function ModelLabWorkspace({ base }: ModelLabWorkspaceProps) {
         </div>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-2">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
         {tabs.map(({ id, label, description, Icon }) => {
           const active = view === id;
           return (
@@ -96,10 +88,8 @@ export default function ModelLabWorkspace({ base }: ModelLabWorkspaceProps) {
         })}
       </div>
 
-      {view === 'scenario' ? (
-        <ScenarioSimulator base={base} />
-      ) : view === 'aquifer' ? (
-        <AquiferVisualizer />
+      {view === 'aquifer' ? (
+        <AquiferVisualizer areaInfluenceM2={areaInfluenceM2} />
       ) : (
         <NumericalModelWorkspace />
       )}

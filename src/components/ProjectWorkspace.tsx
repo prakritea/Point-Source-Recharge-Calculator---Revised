@@ -16,14 +16,11 @@ import {
   X,
 } from 'lucide-react';
 import type {
-  HydrogeologistReviewStatus,
-  OverlapRuleStatus,
   ProjectStructure,
   StructureCategoryId,
   StructureProject,
 } from '../types';
 import { STRUCTURE_CATEGORIES } from '../types';
-import RechargeBoreCapacity from './RechargeBoreCapacity';
 import CrsProvenanceEditor from './CrsProvenanceEditor';
 import { formatArea, parseGeoPolygonInput } from '../lib/geo';
 import type { ExportFormat } from '../lib/tabular';
@@ -54,11 +51,7 @@ function formatNumber(value: number | null, decimals = 2): string {
   });
 }
 
-interface ProjectWorkspaceProps {
-  storageChangeM3?: number | null;
-}
-
-export default function ProjectWorkspace({ storageChangeM3 = null }: ProjectWorkspaceProps) {
+export default function ProjectWorkspace() {
   const [project, setProject] = useState<StructureProject>(() => loadLocalProject() ?? createEmptyProject());
   const [category, setCategory] = useState<StructureCategoryId>('recharge_shaft');
   const [name, setName] = useState('');
@@ -81,22 +74,6 @@ export default function ProjectWorkspace({ storageChangeM3 = null }: ProjectWork
 
   const updateProject = (updater: (prev: StructureProject) => StructureProject) => {
     setProject((prev) => ({ ...updater(prev), updatedAt: new Date().toISOString() }));
-  };
-
-  const updateReview = (patch: Partial<NonNullable<StructureProject['review']>>) => {
-    updateProject((prev) => ({
-      ...prev,
-      review: {
-        reviewer: '',
-        date: '',
-        status: 'pending',
-        notes: '',
-        overlapRule: '',
-        overlapRuleStatus: 'pending',
-        ...(prev.review ?? {}),
-        ...patch,
-      },
-    }));
   };
 
   const updateStructure = (id: string, patch: Partial<ProjectStructure>) => {
@@ -280,10 +257,9 @@ export default function ProjectWorkspace({ storageChangeM3 = null }: ProjectWork
 
   const largest = structureComparison[0] ?? null;
 
-  const reviewRecorded = project.review?.status === 'approved' || project.review?.status === 'reviewed';
-  const badgeTone = summary.overlapDetected && !overlapReviewed && !reviewRecorded
+  const badgeTone = summary.overlapDetected && !overlapReviewed
     ? 'red'
-    : overlapReviewed || reviewRecorded
+    : overlapReviewed
       ? 'emerald'
       : 'amber';
   const badgeClasses =
@@ -379,17 +355,7 @@ export default function ProjectWorkspace({ storageChangeM3 = null }: ProjectWork
       )}
 
       <div className="bg-white border border-slate-200 rounded-2xl p-4 shadow-xs">
-        <label htmlFor="project-name" className="block text-[10px] font-bold uppercase tracking-widest text-slate-400 mb-1.5">
-          Project name
-        </label>
-        <input
-          id="project-name"
-          type="text"
-          value={project.name}
-          onChange={(e) => updateProject((prev) => ({ ...prev, name: e.target.value }))}
-          className="w-full px-3 py-2 text-sm font-medium bg-white border border-slate-200 rounded-lg focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100"
-        />
-        <label className="mt-3 flex items-start gap-2 text-[11px] text-slate-600 cursor-pointer">
+        <label className="flex items-start gap-2 text-[11px] text-slate-600 cursor-pointer">
           <input
             type="checkbox"
             checked={overlapReviewed}
@@ -401,86 +367,6 @@ export default function ProjectWorkspace({ storageChangeM3 = null }: ProjectWork
             geometric overlaps flagged below. This records a user review; it does not adjust the reported volumes.
           </span>
         </label>
-
-        <div className="mt-3 rounded-lg border border-slate-200 bg-slate-50 p-3 space-y-2">
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-[10px] font-bold uppercase tracking-widest text-slate-500">
-              Hydrogeologist review record
-            </span>
-            <span className="text-[10px] text-slate-400">records review only — never auto-adjusts volumes</span>
-          </div>
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-            <label className="block space-y-1">
-              <span className="text-[10px] font-semibold text-slate-500">Reviewer</span>
-              <input
-                type="text"
-                value={project.review?.reviewer ?? ''}
-                onChange={(e) => updateReview({ reviewer: e.target.value })}
-                placeholder="Name / affiliation"
-                className="w-full px-2.5 py-1.5 text-xs bg-white border border-slate-200 rounded-lg focus:outline-none focus:border-indigo-500"
-              />
-            </label>
-            <label className="block space-y-1">
-              <span className="text-[10px] font-semibold text-slate-500">Date</span>
-              <input
-                type="date"
-                value={project.review?.date ?? ''}
-                onChange={(e) => updateReview({ date: e.target.value })}
-                className="w-full px-2.5 py-1.5 text-xs bg-white border border-slate-200 rounded-lg focus:outline-none focus:border-indigo-500"
-              />
-            </label>
-            <label className="block space-y-1">
-              <span className="text-[10px] font-semibold text-slate-500">Status</span>
-              <select
-                value={project.review?.status ?? 'pending'}
-                onChange={(e) => updateReview({ status: e.target.value as HydrogeologistReviewStatus })}
-                className="w-full px-2.5 py-1.5 text-xs bg-white border border-slate-200 rounded-lg focus:outline-none focus:border-indigo-500 cursor-pointer"
-              >
-                <option value="pending">Pending</option>
-                <option value="reviewed">Reviewed</option>
-                <option value="approved">Approved</option>
-                <option value="not_required">Not required</option>
-              </select>
-            </label>
-          </div>
-          <label className="block space-y-1">
-            <span className="text-[10px] font-semibold text-slate-500">Notes</span>
-            <textarea
-              value={project.review?.notes ?? ''}
-              onChange={(e) => updateReview({ notes: e.target.value })}
-              rows={2}
-              placeholder="Attribution method, accepted assumptions, conditions of approval..."
-              className="w-full px-2.5 py-1.5 text-xs bg-white border border-slate-200 rounded-lg focus:outline-none focus:border-indigo-500"
-            />
-          </label>
-          <div className="grid grid-cols-1 sm:grid-cols-[1fr_170px] gap-2">
-            <label className="block space-y-1">
-              <span className="text-[10px] font-semibold text-slate-500">Overlap / double-counting rule</span>
-              <textarea
-                value={project.review?.overlapRule ?? ''}
-                onChange={(e) => updateReview({ overlapRule: e.target.value })}
-                rows={2}
-                placeholder="Approved method for apportioning shared influence area; state that volumes remain unadjusted..."
-                className="w-full px-2.5 py-1.5 text-xs bg-white border border-slate-200 rounded-lg focus:outline-none focus:border-indigo-500"
-              />
-            </label>
-            <label className="block space-y-1">
-              <span className="text-[10px] font-semibold text-slate-500">Rule approval</span>
-              <select
-                value={project.review?.overlapRuleStatus ?? 'pending'}
-                onChange={(e) => updateReview({ overlapRuleStatus: e.target.value as OverlapRuleStatus })}
-                className="w-full px-2.5 py-1.5 text-xs bg-white border border-slate-200 rounded-lg focus:outline-none focus:border-indigo-500 cursor-pointer"
-              >
-                <option value="pending">Pending</option>
-                <option value="approved">Approved</option>
-                <option value="rejected">Rejected</option>
-              </select>
-              <p className="text-[9px] text-slate-400 leading-snug">
-                Approval records the rule only; the software never auto-subtracts overlap.
-              </p>
-            </label>
-          </div>
-        </div>
       </div>
 
       <details className="bg-white border border-slate-200 rounded-2xl p-4 shadow-xs">
@@ -563,11 +449,9 @@ export default function ProjectWorkspace({ storageChangeM3 = null }: ProjectWork
                   {overlap.structureAName} ↔ {overlap.structureBName}: {formatArea(overlap.overlapAreaM2)} overlap
                 </p>
               ))}
-              {project.review?.overlapRuleStatus !== 'approved' && (
-                <p className="pt-1 border-t border-red-200 font-semibold">
-                  No approved overlap rule is recorded. Reported volumes remain unadjusted and provisional.
-                </p>
-              )}
+              <p className="pt-1 border-t border-red-200 font-semibold">
+                Reported volumes remain unadjusted and provisional.
+              </p>
             </div>
           )}
 
@@ -1124,8 +1008,6 @@ export default function ProjectWorkspace({ storageChangeM3 = null }: ProjectWork
           </div>
         </div>
       </div>
-
-      <RechargeBoreCapacity storageChangeM3={storageChangeM3} />
     </div>
   );
 }

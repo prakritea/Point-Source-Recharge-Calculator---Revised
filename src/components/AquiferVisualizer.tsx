@@ -40,7 +40,11 @@ function fieldNumber(value: string, fallback: number): number {
   return isFinite(parsed) ? parsed : fallback;
 }
 
-export default function AquiferVisualizer() {
+interface AquiferVisualizerProps {
+  areaInfluenceM2: number | null;
+}
+
+export default function AquiferVisualizer({ areaInfluenceM2 }: AquiferVisualizerProps) {
   const [model, setModel] = useState<AquiferModel>(
     () => loadLocalAquiferModel() ?? createDefaultAquiferModel()
   );
@@ -50,6 +54,15 @@ export default function AquiferVisualizer() {
   useEffect(() => {
     saveLocalAquiferModel(model);
   }, [model]);
+
+  useEffect(() => {
+    if (areaInfluenceM2 === null || !Number.isFinite(areaInfluenceM2) || areaInfluenceM2 <= 0) return;
+    setModel((previous) =>
+      previous.influenceAreaM2 === areaInfluenceM2
+        ? previous
+        : { ...previous, influenceAreaM2: areaInfluenceM2, updatedAt: new Date().toISOString() }
+    );
+  }, [areaInfluenceM2]);
 
   const analysis = useMemo(() => computeAquiferAnalysis(model), [model]);
 
