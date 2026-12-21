@@ -2,6 +2,7 @@ services:
   - type: web
     name: point-source-recharge-calculator
     runtime: docker
+    plan: free
     dockerfilePath: ./Dockerfile
     healthCheckPath: /api/modflow/status
     envVars:

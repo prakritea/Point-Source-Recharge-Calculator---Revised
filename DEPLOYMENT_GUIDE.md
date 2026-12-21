@@ -92,7 +92,7 @@ If using the API, the Express server can serve the built frontend and API endpoi
 - runs `npm run benchmark:modflow` during image build and fails the build if the real MODFLOW 6 benchmark does not pass;
 - starts Express with `npm start`, serving both `/` and `/api` on `PORT` (default `3001`).
 
-Platform files are included: `render.yaml`, `railway.json`, and `fly.toml`. Set `CORS_ORIGIN` to the deployed HTTPS origin after the first deploy. No `VITE_API_URL` is needed because the browser calls same-origin `/api`.
+Platform files are included: `render.yaml`, `railway.json`, and `fly.toml`. The Render blueprint uses the free web-service plan; free services sleep after 15 idle minutes and wake in about a minute. Set `CORS_ORIGIN` to the deployed HTTPS origin after the first deploy. No `VITE_API_URL` is needed because the browser calls same-origin `/api`.
 
 Verify locally before pushing:
 
