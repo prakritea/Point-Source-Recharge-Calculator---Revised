@@ -19,7 +19,7 @@ COPY scripts/requirements-modflow.txt ./scripts/requirements-modflow.txt
 RUN python3 -m venv /opt/venv \
     && /opt/venv/bin/pip install --no-cache-dir --upgrade pip \
     && /opt/venv/bin/pip install --no-cache-dir -r ./scripts/requirements-modflow.txt \
-    && /opt/venv/bin/python -c "from pathlib import Path; import flopy; flopy.utils.get_modflow(Path('/usr/local/bin'))"
+    && /opt/venv/bin/python -c "import flopy; flopy.utils.get_modflow('/usr/local/bin')"
 COPY package.json package-lock.json ./
 RUN npm ci --include=dev
 COPY tsconfig.json ./

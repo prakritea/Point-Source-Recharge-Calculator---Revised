@@ -352,8 +352,9 @@ def _run_modflow6(cfg: Dict[str, Any]) -> Dict[str, Any]:
     )
     flopy.mf6.ModflowIms(sim, complexity="SIMPLE")
     gwf = flopy.mf6.ModflowGwf(sim, modelname=name, save_flows=True)
-    top = cfg["initialHead"] + cfg["thickness"]
-    botm = cfg["initialHead"]
+    water_levels = [cfg["initialHead"], cfg["fixedHead"]]
+    top = max(water_levels) + cfg["thickness"] / 2.0
+    botm = min(water_levels) - cfg["thickness"] / 2.0
     flopy.mf6.ModflowGwfdis(
         gwf,
         nlay=1,
@@ -386,7 +387,13 @@ def _run_modflow6(cfg: Dict[str, Any]) -> Dict[str, Any]:
     if cfg["boundaries"]["west"] == "fixed":
         chd_data += [((0, row, 0), cfg["fixedHead"]) for row in range(ny)]
     if chd_data:
-        flopy.mf6.ModflowGwfchd(gwf, stress_period_data=chd_data)
+        seen_cells = set()
+        unique_chd_data = []
+        for cell, head in chd_data:
+            if cell not in seen_cells:
+                seen_cells.add(cell)
+                unique_chd_data.append((cell, head))
+        flopy.mf6.ModflowGwfchd(gwf, stress_period_data=unique_chd_data)
     wel_data = []
     for well in cfg["pumpingWells"]:
         if well["rateM3Day"] <= 0:
@@ -403,8 +410,11 @@ def _run_modflow6(cfg: Dict[str, Any]) -> Dict[str, Any]:
         printrecord=[("BUDGET", "ALL")],
     )
     sim.write_simulation(silent=True)
-    success, _buff = sim.run_simulation(silent=True)
+    success, buff = sim.run_simulation(silent=True)
     if not success:
+        details = "\n".join(str(line) for line in (buff or [])).strip()
+        if details:
+            raise RuntimeError("MODFLOW 6 reported an unsuccessful run: " + details[-2000:])
         raise RuntimeError("MODFLOW 6 reported an unsuccessful run.")
 
     head_file = gwf.output.head()
