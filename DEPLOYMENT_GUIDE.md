@@ -83,6 +83,31 @@ Deploy the generated `dist/` directory to a static host if only frontend feature
 
 If using the API, the Express server can serve the built frontend and API endpoints, but review `server/index.ts` for static-path assumptions and security headers before deployment.
 
+### Container deployment (Render / Railway / Fly.io)
+
+`Dockerfile` deploys the frontend and model API as one service:
+
+- builds `dist/` with `npm run lint`, `npm test`, and `npm run build`;
+- installs Python, NumPy, SciPy, FloPy, and the `mf6` executable;
+- runs `npm run benchmark:modflow` during image build and fails the build if the real MODFLOW 6 benchmark does not pass;
+- starts Express with `npm start`, serving both `/` and `/api` on `PORT` (default `3001`).
+
+Platform files are included: `render.yaml`, `railway.json`, and `fly.toml`. Set `CORS_ORIGIN` to the deployed HTTPS origin after the first deploy. No `VITE_API_URL` is needed because the browser calls same-origin `/api`.
+
+Verify locally before pushing:
+
+```bash
+docker build -t point-source-recharge-calculator .
+docker run --rm -p 3001:3001 point-source-recharge-calculator
+curl http://localhost:3001/api/modflow/status
+```
+
+The status response must show `pythonAvailable`, `numpyAvailable`, `scipyAvailable`, `flopyAvailable`, `modflow6Available`, and `benchmarkPassed` as `true`.
+
+For Fly.io, edit `app` in `fly.toml`, then run `fly deploy`. For Render, create a Blueprint from `render.yaml`. For Railway, create a service from the repository and use the included `railway.json`.
+
+This deployment intentionally omits PostGIS/auth. Before exposing `/api/modflow/run` to untrusted users, add rate limiting/queuing; the current runner has a 90-second timeout but no public request queue.
+
 ## 6. MODFLOW bridge
 
 The API can invoke `scripts/modflow_model.py`.

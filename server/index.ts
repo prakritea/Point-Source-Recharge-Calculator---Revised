@@ -141,6 +141,23 @@ function runPython(args: string[], input?: string): Promise<{ stdout: string; st
   });
 }
 
+const BENCHMARK_EVIDENCE = path.resolve(SERVER_DIR, '../scripts/backups/modflow_benchmark_evidence.json');
+function readBenchmarkEvidence(): { benchmarkPassed: boolean; benchmarkCheckedAt: string | null } {
+  try {
+    const parsed = JSON.parse(fs.readFileSync(BENCHMARK_EVIDENCE, 'utf8')) as {
+      passed?: unknown;
+      runStatus?: unknown;
+      checkedAt?: unknown;
+    };
+    return {
+      benchmarkPassed: parsed.passed === true && parsed.runStatus === 'RUN',
+      benchmarkCheckedAt: typeof parsed.checkedAt === 'string' ? parsed.checkedAt : null,
+    };
+  } catch {
+    return { benchmarkPassed: false, benchmarkCheckedAt: null };
+  }
+}
+
 function toIso(value: unknown): string {
   if (value instanceof Date) return value.toISOString();
   if (typeof value === 'string') return value;
@@ -441,11 +458,12 @@ app.put('/api/projects/:projectId/site', async (req: Request, res: Response) => 
 
 // --- MODFLOW (auth required when DB configured) ---
 app.get('/api/modflow/status', async (_req: Request, res: Response) => {
+  const benchmark = readBenchmarkEvidence();
   try {
     const { stdout } = await runPython(['--status']);
-    res.json(JSON.parse(stdout));
+    res.json({ ...JSON.parse(stdout), ...benchmark });
   } catch (error) {
-    res.json({ pythonAvailable: false, pythonVersion: null, numpyAvailable: false, scipyAvailable: false, flopyAvailable: false, modflow6Available: false, engineNotes: [error instanceof Error ? error.message : 'Python model runner unavailable.'], checkedAt: new Date().toISOString() });
+    res.json({ pythonAvailable: false, pythonVersion: null, numpyAvailable: false, scipyAvailable: false, flopyAvailable: false, modflow6Available: false, ...benchmark, engineNotes: [error instanceof Error ? error.message : 'Python model runner unavailable.'], checkedAt: new Date().toISOString() });
   }
 });
 

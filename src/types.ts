@@ -385,6 +385,8 @@ export interface ModflowStatus {
   scipyAvailable: boolean;
   flopyAvailable: boolean;
   modflow6Available: boolean;
+  benchmarkPassed: boolean;
+  benchmarkCheckedAt: string | null;
   engineNotes: string[];
   checkedAt: string;
 }

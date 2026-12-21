@@ -100,6 +100,9 @@ export default function NumericalModelWorkspace() {
 
   const issues = useMemo(() => validateModflowConfig(config), [config]);
   const firstIssue = (field: string) => issues.find((issue) => issue.field === field)?.message;
+  const modflowReady = Boolean(
+    status?.pythonAvailable && status?.flopyAvailable && status?.modflow6Available && status?.benchmarkPassed
+  );
 
   const updateConfig = (patch: Partial<ModflowConfig>) => {
     setConfig((previous) => ({ ...previous, ...patch, updatedAt: new Date().toISOString() }));
@@ -214,16 +217,27 @@ export default function NumericalModelWorkspace() {
           </div>
         </div>
 
-        <div className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2.5 text-[11px] text-amber-900 leading-relaxed">
-          <p className="font-bold flex items-center gap-1.5">
-            <AlertTriangle size={13} /> Local setup required
-          </p>
-          <p className="mt-1">
-            The hosted/public Python/MODFLOW API is not available (HTTP 404 in the live review). No benchmark
-            simulation has passed, so MODFLOW results must not be presented as validated. Use the local preview
-            solver only for screening, or install FloPy + MODFLOW 6 locally and complete a benchmark before use.
-          </p>
-        </div>
+        {modflowReady ? (
+          <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2.5 text-[11px] text-emerald-900 leading-relaxed">
+            <p className="font-bold flex items-center gap-1.5">
+              <CheckCircle2 size={13} /> MODFLOW 6 benchmark passed
+            </p>
+            <p className="mt-1">
+              This deployment has FloPy, MODFLOW 6, and a passed execution benchmark. Simulated heads still require
+              site calibration and hydrogeological review before reporting.
+            </p>
+          </div>
+        ) : (
+          <div className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2.5 text-[11px] text-amber-900 leading-relaxed">
+            <p className="font-bold flex items-center gap-1.5">
+              <AlertTriangle size={13} /> Local setup required
+            </p>
+            <p className="mt-1">
+              The model API must provide Python, FloPy, MODFLOW 6, and a passed execution benchmark. Until then, use
+              the preview solver for screening only and do not present results as MODFLOW-validated.
+            </p>
+          </div>
+        )}
 
         {message && (
           <div
@@ -587,7 +601,7 @@ export default function NumericalModelWorkspace() {
                 <StatusFlag label="SciPy" available={Boolean(status?.scipyAvailable)} />
                 <StatusFlag label="FloPy" available={Boolean(status?.flopyAvailable)} />
                 <StatusFlag label="MODFLOW 6" available={Boolean(status?.modflow6Available)} />
-                <StatusFlag label="Benchmark" available={false} />
+                <StatusFlag label="Benchmark" available={Boolean(status?.benchmarkPassed)} />
               </div>
               {status?.engineNotes && status.engineNotes.length > 0 && (
                 <div className="space-y-1">

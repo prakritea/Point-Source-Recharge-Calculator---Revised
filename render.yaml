@@ -1,0 +1,19 @@
+services:
+  - type: web
+    name: point-source-recharge-calculator
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /api/modflow/status
+    envVars:
+      - key: NODE_ENV
+        value: "production"
+      - key: PORT
+        value: "3001"
+      - key: PYTHON_BIN
+        value: "/opt/venv/bin/python"
+      - key: MODFLOW6_EXE
+        value: "/usr/local/bin/mf6"
+      - key: SECURE_COOKIES
+        value: "true"
+      - key: CORS_ORIGIN
+        sync: false

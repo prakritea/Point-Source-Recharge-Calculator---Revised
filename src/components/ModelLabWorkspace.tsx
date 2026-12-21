@@ -38,7 +38,7 @@ export default function ModelLabWorkspace({ areaInfluenceM2 }: ModelLabWorkspace
             </span>
             <h2 className="font-display font-bold text-slate-900 text-xl">Model Lab</h2>
             <p className="text-xs text-slate-500 leading-relaxed">
-              Interpret a layered aquifer in 2D and 3D. The numerical MODFLOW lab requires a local Python bridge and a benchmark simulation; the hosted/public model API is not operational, so MODFLOW results are not available until local setup and benchmarking are completed.
+              Interpret a layered aquifer in 2D and 3D. The numerical MODFLOW lab runs through the deployed model API; its status panel shows whether FloPy, MODFLOW 6, and the execution benchmark are available. Preview results are screening only.
             </p>
           </div>
           <div className="grid grid-cols-3 gap-2 text-center shrink-0">

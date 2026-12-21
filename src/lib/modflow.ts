@@ -269,6 +269,8 @@ function offlineStatus(message: string): ModflowStatus {
     scipyAvailable: false,
     flopyAvailable: false,
     modflow6Available: false,
+    benchmarkPassed: false,
+    benchmarkCheckedAt: null,
     engineNotes: [message],
     checkedAt: new Date().toISOString(),
   };

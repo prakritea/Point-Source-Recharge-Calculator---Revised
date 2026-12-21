@@ -51,6 +51,7 @@ npm run server        # optional Express/PostGIS + MODFLOW bridge
 - `CGWB_REFERENCE_REGISTER.md` — reference values requiring source verification
 - `TEST_REPORT.md` — test coverage and remaining gaps
 - `DEPLOYMENT_GUIDE.md` — deployment, security, and backup checklist
+- `Dockerfile`, `render.yaml`, `railway.json`, `fly.toml` — one-service container deployment with the MODFLOW bridge
 - `HYDROGEOLOGIST_REVIEW_REQUIRED.md` — pending scientific sign-off
 - `docs/FINAL_VALIDATION_STATUS.md` — seven-item evidence matrix
 - `docs/CRS_PROVENANCE.md` — declared coordinate provenance rules
