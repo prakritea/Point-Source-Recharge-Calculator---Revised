@@ -414,6 +414,8 @@ export interface ModflowRunResult {
     maxHeadM: number;
     meanHeadM?: number;
     finalObservationHeadM: number;
+    finalObservationDrawdownM?: number;
+    maxObservationDrawdownM?: number;
     maxDrawdownM: number;
     maxRiseM?: number;
     meanHeadChangeM?: number;
