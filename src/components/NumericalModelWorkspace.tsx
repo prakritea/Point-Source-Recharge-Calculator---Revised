@@ -635,23 +635,31 @@ export default function NumericalModelWorkspace() {
                     </div>
                   </div>
                   <div className="rounded-xl border border-sky-200 bg-sky-50/60 p-3.5">
-                    <span className="text-[10px] uppercase tracking-wider font-bold text-sky-500">Final observation</span>
-                    <div className="font-mono font-bold text-sky-800 text-xl mt-1">{formatNumber(summary?.finalObservationHeadM, 2)}</div>
-                    <span className="text-[10px] text-sky-600">m head</span>
+                    <span className="text-[10px] uppercase tracking-wider font-bold text-sky-500">Final observation head</span>
+                    <div className="font-mono font-bold text-sky-800 text-xl mt-1">{formatNumber(summary?.finalObservationHeadM, 3)}</div>
+                    <span className="text-[10px] text-sky-600">m (initial {formatNumber(summary?.initialHeadM, 2)} m)</span>
                   </div>
                   <div className="rounded-xl border border-rose-200 bg-rose-50/60 p-3.5">
                     <span className="text-[10px] uppercase tracking-wider font-bold text-rose-500">Max drawdown</span>
-                    <div className="font-mono font-bold text-rose-800 text-xl mt-1">{formatNumber(summary?.maxDrawdownM, 2)}</div>
-                    <span className="text-[10px] text-rose-600">m below initial</span>
+                    <div className="font-mono font-bold text-rose-800 text-xl mt-1">{formatNumber(summary?.maxDrawdownM, 3)}</div>
+                    <span className="text-[10px] text-rose-600">m below initial head</span>
                   </div>
-                  <div className="rounded-xl border border-slate-200 bg-white p-3.5">
-                    <span className="text-[10px] uppercase tracking-wider font-bold text-slate-400">Head range</span>
-                    <div className="font-mono font-bold text-slate-800 text-sm mt-1.5">{formatNumber(summary?.minHeadM, 1)} – {formatNumber(summary?.maxHeadM, 1)}</div>
-                    <span className="text-[10px] text-slate-500">m</span>
+                  <div className="rounded-xl border border-emerald-200 bg-emerald-50/60 p-3.5">
+                    <span className="text-[10px] uppercase tracking-wider font-bold text-emerald-600">Max head rise</span>
+                    <div className="font-mono font-bold text-emerald-800 text-xl mt-1">{formatNumber(summary?.maxRiseM ?? 0, 3)}</div>
+                    <span className="text-[10px] text-emerald-700">m above initial head</span>
                   </div>
                 </div>
 
                 <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+                  <div className="rounded-xl border border-slate-200 bg-slate-50/60 p-3">
+                    <span className="text-[10px] uppercase tracking-wider font-bold text-slate-400">Mean head change</span>
+                    <div className="font-mono font-bold text-slate-800 text-base mt-0.5">{formatNumber(summary?.meanHeadChangeM ?? 0, 3)} m</div>
+                  </div>
+                  <div className="rounded-xl border border-slate-200 bg-slate-50/60 p-3">
+                    <span className="text-[10px] uppercase tracking-wider font-bold text-slate-400">Head range</span>
+                    <div className="font-mono font-bold text-slate-800 text-sm mt-1.5">{formatNumber(summary?.minHeadM, 2)} – {formatNumber(summary?.maxHeadM, 2)} m</div>
+                  </div>
                   <div className="rounded-xl border border-slate-200 bg-slate-50/60 p-3">
                     <span className="text-[10px] uppercase tracking-wider font-bold text-slate-400">Recharge volume</span>
                     <div className="font-mono font-bold text-slate-800 text-base mt-0.5">{formatNumber(summary?.rechargeVolumeM3, 0)} m³</div>
@@ -660,13 +668,23 @@ export default function NumericalModelWorkspace() {
                     <span className="text-[10px] uppercase tracking-wider font-bold text-slate-400">Pumping volume</span>
                     <div className="font-mono font-bold text-slate-800 text-base mt-0.5">{formatNumber(summary?.pumpingVolumeM3, 0)} m³</div>
                   </div>
+                </div>
+                <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
                   <div className="rounded-xl border border-slate-200 bg-slate-50/60 p-3">
-                    <span className="text-[10px] uppercase tracking-wider font-bold text-slate-400">Active cells</span>
-                    <div className="font-mono font-bold text-slate-800 text-base mt-0.5">{summary?.activeCells ?? '—'}</div>
+                    <span className="text-[10px] uppercase tracking-wider font-bold text-slate-400">Storage change (ΔS)</span>
+                    <div className="font-mono font-bold text-slate-800 text-base mt-0.5">{formatNumber(summary?.storageChangeM3 ?? 0, 0)} m³</div>
                   </div>
                   <div className="rounded-xl border border-slate-200 bg-slate-50/60 p-3">
-                    <span className="text-[10px] uppercase tracking-wider font-bold text-slate-400">Fixed cells</span>
-                    <div className="font-mono font-bold text-slate-800 text-base mt-0.5">{summary?.fixedCells ?? '—'}</div>
+                    <span className="text-[10px] uppercase tracking-wider font-bold text-slate-400">Mass-balance error</span>
+                    <div className="font-mono font-bold text-slate-800 text-base mt-0.5">{summary?.massBalanceErrorPct == null ? '—' : `${formatNumber(summary.massBalanceErrorPct, 3)}%`}</div>
+                  </div>
+                  <div className="rounded-xl border border-slate-200 bg-slate-50/60 p-3">
+                    <span className="text-[10px] uppercase tracking-wider font-bold text-slate-400">Active / fixed cells</span>
+                    <div className="font-mono font-bold text-slate-800 text-base mt-0.5">{summary?.activeCells ?? '—'} / {summary?.fixedCells ?? '—'}</div>
+                  </div>
+                  <div className="rounded-xl border border-slate-200 bg-slate-50/60 p-3">
+                    <span className="text-[10px] uppercase tracking-wider font-bold text-slate-400">Boundary net (in−out)</span>
+                    <div className="font-mono font-bold text-slate-800 text-base mt-0.5">{summary?.boundaryInflowM3 == null ? '—' : `${formatNumber((summary.boundaryInflowM3 ?? 0) - (summary.boundaryOutflowM3 ?? 0), 0)} m³`}</div>
                   </div>
                 </div>
 

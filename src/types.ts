@@ -412,10 +412,18 @@ export interface ModflowRunResult {
     initialHeadM: number;
     minHeadM: number;
     maxHeadM: number;
+    meanHeadM?: number;
     finalObservationHeadM: number;
     maxDrawdownM: number;
+    maxRiseM?: number;
+    meanHeadChangeM?: number;
     rechargeVolumeM3: number;
     pumpingVolumeM3: number;
+    boundaryInflowM3?: number;
+    boundaryOutflowM3?: number;
+    storageChangeM3?: number;
+    massBalanceErrorM3?: number;
+    massBalanceErrorPct?: number;
     activeCells: number;
     fixedCells: number;
   };

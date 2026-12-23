@@ -190,7 +190,7 @@ def _head_timeseries(heads_by_step: List[Any], cfg: Dict[str, Any]) -> List[Dict
     return result
 
 
-def _summary(final_head: Any, cfg: Dict[str, Any], fixed_count: int) -> Dict[str, Any]:
+def _summary(final_head: Any, cfg: Dict[str, Any], fixed_count: int, mass_balance: Dict[str, float] = None) -> Dict[str, Any]:
     import numpy as np
 
     nx, ny = cfg["nx"], cfg["ny"]
@@ -199,17 +199,24 @@ def _summary(final_head: Any, cfg: Dict[str, Any], fixed_count: int) -> Dict[str
     obs_col = min(nx - 1, max(0, int(cfg["observationX"] * nx)))
     obs_row = min(ny - 1, max(0, int(cfg["observationY"] * ny)))
     pumping_total = sum(well["rateM3Day"] for well in cfg["pumpingWells"])
-    return {
+    mean_head = float(np.mean(final_head))
+    out = {
         "initialHeadM": round(cfg["initialHead"], 4),
         "minHeadM": round(float(np.min(final_head)), 4),
         "maxHeadM": round(float(np.max(final_head)), 4),
+        "meanHeadM": round(mean_head, 4),
         "finalObservationHeadM": round(float(final_head[obs_row, obs_col]), 4),
         "maxDrawdownM": round(max(0.0, float(cfg["initialHead"] - np.min(final_head))), 4),
+        "maxRiseM": round(max(0.0, float(np.max(final_head) - cfg["initialHead"])), 4),
+        "meanHeadChangeM": round(mean_head - cfg["initialHead"], 4),
         "rechargeVolumeM3": round(recharge_m_day * cfg["days"] * area, 2),
         "pumpingVolumeM3": round(pumping_total * cfg["days"], 2),
         "activeCells": int(cfg["nx"] * cfg["ny"] - fixed_count),
         "fixedCells": int(fixed_count),
     }
+    if mass_balance:
+        out.update({k: round(float(v), 4) for k, v in mass_balance.items()})
+    return out
 
 
 def _run_preview(cfg: Dict[str, Any]) -> Dict[str, Any]:
@@ -297,7 +304,11 @@ def _run_preview(cfg: Dict[str, Any]) -> Dict[str, Any]:
 
     head = np.full((ny, nx), cfg["initialHead"], dtype=float)
     heads_by_step: List[Any] = []
+    total_recharge = 0.0
+    total_pumping = 0.0
+    total_boundary_net = 0.0
     for _step in range(cfg["steps"]):
+        previous = head.copy()
         rhs = storage * head[active].copy() + recharge_m_day * dx * dy
         rhs += fixed_contribution
         for (row, col), rate in pumping.items():
@@ -310,14 +321,43 @@ def _run_preview(cfg: Dict[str, Any]) -> Dict[str, Any]:
         head[active] = solved
         heads_by_step.append(head.copy())
 
+        total_recharge += recharge_m_day * dx * dy * active_count * dt
+        for (row, col), rate in pumping.items():
+            if active[row, col]:
+                total_pumping += rate * dt
+        boundary_flow = 0.0
+        for idx_cell, (row, col) in enumerate(zip(rows, cols)):
+            for drow, dcol, distance, width in neighbors:
+                nr, nc = row + drow, col + dcol
+                if nr < 0 or nr >= ny or nc < 0 or nc >= nx or not fixed[nr, nc]:
+                    continue
+                conductance = transmissivity * width / distance
+                boundary_flow += conductance * (cfg["fixedHead"] - head[row, col]) * dt
+        total_boundary_net += boundary_flow
+
     final_head = heads_by_step[-1]
     timeseries = _head_timeseries(heads_by_step, cfg)
-    summary = _summary(final_head, cfg, int(fixed.sum()))
+    storage_change = float(np.sum((final_head - cfg["initialHead"]) * cfg["specificYield"] * dx * dy * active.astype(float)))
+    mass_in = total_recharge + max(total_boundary_net, 0.0)
+    mass_out = total_pumping + max(-total_boundary_net, 0.0)
+    mass_error = mass_in - mass_out - storage_change
+    denom = max(abs(mass_in), abs(mass_out), 1e-12)
+    mass_balance = {
+        "boundaryInflowM3": max(total_boundary_net, 0.0),
+        "boundaryOutflowM3": max(-total_boundary_net, 0.0),
+        "storageChangeM3": storage_change,
+        "massBalanceErrorM3": mass_error,
+        "massBalanceErrorPct": abs(mass_error) / denom * 100.0,
+    }
+    summary = _summary(final_head, cfg, int(fixed.sum()), mass_balance)
     warnings.insert(
         0,
-        "Preview solver: linearized finite-difference groundwater flow. It is useful for screening, but it is not a calibrated MODFLOW 6 model.",
+        "Screening solver: transient 2-D finite-difference groundwater flow (linearized transmissivity, Boussinesq-style approximation). Not a calibrated site model.",
     )
-    warnings.append("Transmissivity is held constant at K x aquifer thickness; unconfined nonlinear storage changes are approximated.")
+    warnings.append("Transmissivity held constant at K x aquifer thickness; unconfined nonlinear head-thickness feedback is approximated.")
+    warnings.append("No-flow boundaries are impermeable; fixed-head boundaries hold the specified head for the full simulation.")
+    if mass_balance["massBalanceErrorPct"] > 1.0:
+        warnings.append("Mass-balance error exceeds 1%%; refine grid/time stepping or review boundary/stress inputs.")
     return {
         "status": "ok",
         "engine": "numpy-preview",
@@ -424,7 +464,8 @@ def _run_modflow6(cfg: Dict[str, Any]) -> Dict[str, Any]:
     heads_by_step = [np.asarray(step[0], dtype=float) for step in heads]
     final_head = heads_by_step[-1]
     timeseries = _head_timeseries(heads_by_step, cfg)
-    summary = _summary(final_head, cfg, int(_boundary_masks(cfg).sum()))
+    storage_change = float(np.sum((final_head - cfg["initialHead"]) * cfg["specificYield"] * dx * dy * (~_boundary_masks(cfg)).astype(float)))
+    summary = _summary(final_head, cfg, int(_boundary_masks(cfg).sum()), {"storageChangeM3": storage_change})
 
     try:
         shutil.rmtree(workspace, ignore_errors=True)
@@ -439,8 +480,9 @@ def _run_modflow6(cfg: Dict[str, Any]) -> Dict[str, Any]:
         "timeseries": timeseries,
         "summary": summary,
         "warnings": [
-            "MODFLOW 6 model generated by this prototype is a single-layer screening model and has not been calibrated.",
-            "Review grid resolution, boundary conditions and aquifer parameters before interpreting heads.",
+            "MODFLOW 6 model: single-layer transient screening model (not calibrated to site observations).",
+            "NPF uses convertible cells (icelltype=1) with constant K and SY; SS applies to confined/storage-term formulation as configured.",
+            "Review grid resolution, boundaries, stresses, and parameter ranges before scientific or regulatory interpretation.",
         ],
     }
 
