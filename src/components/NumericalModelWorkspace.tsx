@@ -640,9 +640,9 @@ export default function NumericalModelWorkspace() {
                     <span className="text-[10px] text-sky-600">m (initial {formatNumber(summary?.initialHeadM, 2)} m)</span>
                   </div>
                   <div className="rounded-xl border border-rose-200 bg-rose-50/60 p-3.5">
-                    <span className="text-[10px] uppercase tracking-wider font-bold text-rose-500">Max drawdown</span>
+                    <span className="text-[10px] uppercase tracking-wider font-bold text-rose-500">Max drawdown (final field)</span>
                     <div className="font-mono font-bold text-rose-800 text-xl mt-1">{formatNumber(summary?.maxDrawdownM, 3)}</div>
-                    <span className="text-[10px] text-rose-600">m below initial head</span>
+                    <span className="text-[10px] text-rose-600">max initial−head over grid at end; obs max over time {formatNumber(summary?.maxObservationDrawdownM ?? summary?.maxDrawdownM, 3)} m</span>
                   </div>
                   <div className="rounded-xl border border-emerald-200 bg-emerald-50/60 p-3.5">
                     <span className="text-[10px] uppercase tracking-wider font-bold text-emerald-600">Max head rise</span>

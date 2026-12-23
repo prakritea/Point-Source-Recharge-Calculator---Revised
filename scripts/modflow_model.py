@@ -190,26 +190,32 @@ def _head_timeseries(heads_by_step: List[Any], cfg: Dict[str, Any]) -> List[Dict
     return result
 
 
-def _summary(final_head: Any, cfg: Dict[str, Any], fixed_count: int, mass_balance: Dict[str, float] = None) -> Dict[str, Any]:
+def _summary(final_head: Any, cfg: Dict[str, Any], fixed_count: int, mass_balance: Dict[str, float] = None, timeseries: List[Dict[str, float]] = None) -> Dict[str, Any]:
     import numpy as np
 
     nx, ny = cfg["nx"], cfg["ny"]
-    area = nx * cfg["dx"] * ny * cfg["dy"]
+    total_area = nx * cfg["dx"] * ny * cfg["dy"]
+    active_area = (nx * ny - fixed_count) * cfg["dx"] * cfg["dy"]
     recharge_m_day = cfg["rechargeMmYear"] / 1000.0 / 365.25
     obs_col = min(nx - 1, max(0, int(cfg["observationX"] * nx)))
     obs_row = min(ny - 1, max(0, int(cfg["observationY"] * ny)))
     pumping_total = sum(well["rateM3Day"] for well in cfg["pumpingWells"])
     mean_head = float(np.mean(final_head))
+    obs_final = float(final_head[obs_row, obs_col])
+    obs_drawdown_final = cfg["initialHead"] - obs_final
+    obs_drawdown_max = max((float(p.get("drawdown", 0.0)) for p in (timeseries or [])), default=obs_drawdown_final)
     out = {
         "initialHeadM": round(cfg["initialHead"], 4),
         "minHeadM": round(float(np.min(final_head)), 4),
         "maxHeadM": round(float(np.max(final_head)), 4),
         "meanHeadM": round(mean_head, 4),
-        "finalObservationHeadM": round(float(final_head[obs_row, obs_col]), 4),
+        "finalObservationHeadM": round(obs_final, 4),
+        "finalObservationDrawdownM": round(obs_drawdown_final, 4),
+        "maxObservationDrawdownM": round(obs_drawdown_max, 4),
         "maxDrawdownM": round(max(0.0, float(cfg["initialHead"] - np.min(final_head))), 4),
         "maxRiseM": round(max(0.0, float(np.max(final_head) - cfg["initialHead"])), 4),
         "meanHeadChangeM": round(mean_head - cfg["initialHead"], 4),
-        "rechargeVolumeM3": round(recharge_m_day * cfg["days"] * area, 2),
+        "rechargeVolumeM3": round(recharge_m_day * cfg["days"] * active_area, 2),
         "pumpingVolumeM3": round(pumping_total * cfg["days"], 2),
         "activeCells": int(cfg["nx"] * cfg["ny"] - fixed_count),
         "fixedCells": int(fixed_count),
@@ -341,15 +347,16 @@ def _run_preview(cfg: Dict[str, Any]) -> Dict[str, Any]:
     mass_in = total_recharge + max(total_boundary_net, 0.0)
     mass_out = total_pumping + max(-total_boundary_net, 0.0)
     mass_error = mass_in - mass_out - storage_change
-    denom = max(abs(mass_in), abs(mass_out), 1e-12)
+    denom = max(abs(mass_in), abs(mass_out), abs(storage_change))
+    err_pct = (abs(mass_error) / denom * 100.0) if denom > 1e-9 else 0.0
     mass_balance = {
         "boundaryInflowM3": max(total_boundary_net, 0.0),
         "boundaryOutflowM3": max(-total_boundary_net, 0.0),
         "storageChangeM3": storage_change,
         "massBalanceErrorM3": mass_error,
-        "massBalanceErrorPct": abs(mass_error) / denom * 100.0,
+        "massBalanceErrorPct": err_pct,
     }
-    summary = _summary(final_head, cfg, int(fixed.sum()), mass_balance)
+    summary = _summary(final_head, cfg, int(fixed.sum()), mass_balance, timeseries)
     warnings.insert(
         0,
         "Screening solver: transient 2-D finite-difference groundwater flow (linearized transmissivity, Boussinesq-style approximation). Not a calibrated site model.",
@@ -465,7 +472,7 @@ def _run_modflow6(cfg: Dict[str, Any]) -> Dict[str, Any]:
     final_head = heads_by_step[-1]
     timeseries = _head_timeseries(heads_by_step, cfg)
     storage_change = float(np.sum((final_head - cfg["initialHead"]) * cfg["specificYield"] * dx * dy * (~_boundary_masks(cfg)).astype(float)))
-    summary = _summary(final_head, cfg, int(_boundary_masks(cfg).sum()), {"storageChangeM3": storage_change})
+    summary = _summary(final_head, cfg, int(_boundary_masks(cfg).sum()), {"storageChangeM3": storage_change}, timeseries)
 
     try:
         shutil.rmtree(workspace, ignore_errors=True)

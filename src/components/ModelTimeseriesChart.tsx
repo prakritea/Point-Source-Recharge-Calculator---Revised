@@ -58,6 +58,8 @@ export default function ModelTimeseriesChart({
   const areaPath = `${linePath} L ${xForDay(points[points.length - 1].day).toFixed(2)} ${plotBottom} L ${xForDay(points[0].day).toFixed(2)} ${plotBottom} Z`;
   const finalPoint = points[points.length - 1];
   const drawdownPositive = finalPoint.drawdown > 0;
+  const minHeadPoint = points.reduce((min, p) => (p.head < min.head ? p : min), points[0]);
+  const maxDrawdownPoint = points.reduce((max, p) => (p.drawdown > max.drawdown ? p : max), points[0]);
 
   return (
     <div className="space-y-2">
