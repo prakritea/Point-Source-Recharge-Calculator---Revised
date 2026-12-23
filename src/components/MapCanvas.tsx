@@ -83,9 +83,10 @@ export default function MapCanvas({
     });
     mapRef.current = map;
 
-    const osm = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-      maxZoom: 19,
-      attribution: '&copy; OpenStreetMap contributors',
+    const street = L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
+      maxZoom: 20,
+      subdomains: 'abcd',
+      attribution: '&copy; OpenStreetMap contributors &copy; CARTO',
     });
     const satellite = L.tileLayer(
       'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
@@ -95,8 +96,8 @@ export default function MapCanvas({
       }
     );
 
-    osm.addTo(map);
-    L.control.layers({ OpenStreetMap: osm, Satellite: satellite }, undefined, { position: 'topright' }).addTo(map);
+    street.addTo(map);
+    L.control.layers({ Street: street, Satellite: satellite }, undefined, { position: 'topright' }).addTo(map);
     L.control.scale({ imperial: false, position: 'bottomleft' }).addTo(map);
 
     overlayRef.current = L.layerGroup().addTo(map);
