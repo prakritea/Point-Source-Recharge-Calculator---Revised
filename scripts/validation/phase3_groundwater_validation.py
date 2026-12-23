@@ -55,7 +55,7 @@ def run_preview(cfg):
         'pumpingWells': [{'name':w.get('name','PW'),'xFraction':float(w.get('xFraction',0.5)),'yFraction':float(w.get('yFraction',0.5)),'rateM3Day':float(w.get('rateM3Day',0.0))} for w in cfg.get('pumpingWells',[])],
         'observationX': float(o.get('xFraction',0.5)), 'observationY': float(o.get('yFraction',0.5)),
     }
-    return mm._run_numpy_preview(parsed)
+    return mm._run_preview(parsed)
 
 def max_dd(timeseries):
     p = max(timeseries, key=lambda x: x['drawdown'])
@@ -64,44 +64,22 @@ def max_dd(timeseries):
 def budget_check(base_cfg):
     """Run base case, read CBC/LST independently, compare to engine summary."""
     parsed = mm._parse(base_cfg)
-    workspace = tempfile.mkdtemp(prefix='gw-validate-')
+    # run via engine but capture workspace before cleanup
+    real_rmtree = shutil.rmtree
+    captured = {}
+    def fake_rmtree(p, *a, **k):
+        captured['ws'] = p
+    shutil.rmtree = fake_rmtree
     try:
-        # Build model manually to keep files
-        nx, ny, dx, dy = parsed["nx"], parsed["ny"], parsed["dx"], parsed["dy"]
-        name = "gw_model"
-        sim = flopy.mf6.MFSimulation(sim_name=name, version="mf6", exe_name=MODFLOW_EXE, sim_ws=workspace)
-        tdis_rc = [(parsed["days"], parsed["steps"], 1.0)]
-        flopy.mf6.ModflowTdis(sim, time_units="DAYS", nper=1, perioddata=tdis_rc)
-        flopy.mf6.ModflowIms(sim, print_option="SUMMARY", complexity="MODERATE")
-        gwf = flopy.mf6.ModflowGwf(sim, modelname=name, save_flows=True, newtonoptions="UNDER_RELAXATION")
-        flopy.mf6.ModflowGwfdis(gwf, nlay=1, nrow=ny, ncol=nx, delr=dx, delc=dy, top=parsed["initialHead"], botm=[parsed["initialHead"] - parsed["thickness"]])
-        flopy.mf6.ModflowGwfnpf(gwf, icelltype=1, k=parsed["conductivity"])
-        flopy.mf6.ModflowGwfic(gwf, strt=parsed["initialHead"])
-        ss = parsed["specificStorage"] if parsed["specificStorage"] > 0 else 1e-6
-        flopy.mf6.ModflowGwfsto(gwf, iconvert=1, ss=ss, sy=parsed["specificYield"], steady_state={0: False}, transient={0: True})
-        flopy.mf6.ModflowGwfrcha(gwf, recharge=(parsed["rechargeMmYear"]/1000.0/365.0))
-        chd_data = []
-        if parsed["boundaries"]["north"] == "fixed": chd_data += [((0, 0, col), parsed["fixedHead"]) for col in range(nx)]
-        if parsed["boundaries"]["south"] == "fixed": chd_data += [((0, ny - 1, col), parsed["fixedHead"]) for col in range(nx)]
-        if parsed["boundaries"]["east"] == "fixed": chd_data += [((0, row, nx - 1), parsed["fixedHead"]) for row in range(ny)]
-        if parsed["boundaries"]["west"] == "fixed": chd_data += [((0, row, 0), parsed["fixedHead"]) for row in range(ny)]
-        if chd_data:
-            seen=set(); uniq=[]
-            for cell,head in chd_data:
-                if cell not in seen: seen.add(cell); uniq.append((cell,head))
-            flopy.mf6.ModflowGwfchd(gwf, stress_period_data=uniq)
-        wel_data=[]
-        for well in parsed["pumpingWells"]:
-            if well["rateM3Day"]<=0: continue
-            col=min(nx-1,max(0,int(well["xFraction"]*nx))); row=min(ny-1,max(0,int(well["yFraction"]*ny)))
-            wel_data.append(((0,row,col), -well["rateM3Day"]))
-        if wel_data: flopy.mf6.ModflowGwfwel(gwf, stress_period_data=wel_data)
-        flopy.mf6.ModflowGwfoc(gwf, head_filerecord=f"{name}.hds", budget_filerecord=f"{name}.cbc", saverecord=[("HEAD","ALL"),("BUDGET","ALL")], printrecord=[("BUDGET","ALL")])
-        sim.write_simulation(silent=True)
-        ok,_=sim.run_simulation(silent=True)
-        assert ok
-        # read CBC
-        bud = flopy.utils.CellBudgetFile(os.path.join(workspace, f"{name}.cbc"))
+        engine = mm._run_modflow6(parsed)
+    finally:
+        shutil.rmtree = real_rmtree
+    ws = captured.get('ws')
+    if not ws or not os.path.exists(ws):
+        raise RuntimeError('could not capture MF6 workspace')
+    try:
+        name='gw_model'
+        bud = flopy.utils.CellBudgetFile(os.path.join(ws, f"{name}.cbc"))
         dt = parsed["days"]/parsed["steps"]
         cbc = {}
         for rec_name in bud.get_unique_record_names():
@@ -112,27 +90,23 @@ def budget_check(base_cfg):
                 if a.dtype.names and 'q' in a.dtype.names: total += float(np.sum(a['q']))*dt
                 else: total += float(np.sum(a))*dt
             cbc[n]=total
-        # listing
-        lst = open(os.path.join(workspace, f"{name}.lst")).read()
-        # parse last cumulative percent discrepancy
+        lst = open(os.path.join(ws, f"{name}.lst")).read()
         import re
         pct_lines = re.findall(r'PERCENT DISCREPANCY\s*=\s*([-+0-9.Ee]+)', lst)
         inout_lines = re.findall(r'IN - OUT\s*=\s*([-+0-9.Ee]+)', lst)
         listing_pct = float(pct_lines[-1]) if pct_lines else None
         listing_inout = float(inout_lines[-1]) if inout_lines else None
-        # independent
         global_items = {k:v for k,v in cbc.items() if not k.startswith('FLOW-JA-FACE')}
         total_in = sum(v for v in global_items.values() if v>0)
         total_out = -sum(v for v in global_items.values() if v<0)
         indep_err = total_in-total_out
         indep_pct = abs(indep_err)/max(total_in,total_out,1e-12)*100
         mf6_pct = 100*indep_err/(((total_in+total_out)/2) or 1e-12)
-        # engine
-        engine = mm._run_modflow6(parsed)
         s = engine['summary']
-        # heads raw
-        hds = flopy.utils.HeadFile(os.path.join(workspace, f"{name}.hds"))
-        final = hds.get_data(kstpkper=hds.get_kstpkper()[-1])[0]
+        hds = flopy.utils.HeadFile(os.path.join(ws, f"{name}.hds"))
+        kstpkper = hds.get_kstpkper()
+        final = np.asarray(hds.get_data(kstpkper=kstpkper[-1])[0], dtype=float)
+        ny,nx = final.shape
         raw = {'min':float(np.min(final)),'max':float(np.max(final)),'mean':float(np.mean(final)),'center':float(final[ny//2,nx//2])}
         return {
             'cbc_cumulative_m3': cbc,
@@ -153,8 +127,38 @@ def budget_check(base_cfg):
             }
         }
     finally:
-        shutil.rmtree(workspace, ignore_errors=True)
+        real_rmtree(ws, ignore_errors=True)
 
+def _run_direct(name, nx, ny, dx, dy, k, b, ss, sy, icelltype, initial, days, steps, rech, wells, fixed_heads, obs_r, obs_c):
+    ws=tempfile.mkdtemp(prefix='gwv-')
+    try:
+        sim=flopy.mf6.MFSimulation(sim_name=name,version='mf6',exe_name=MODFLOW_EXE,sim_ws=ws)
+        flopy.mf6.ModflowTdis(sim,time_units='DAYS',nper=1,perioddata=[(days,steps,1.0)])
+        flopy.mf6.ModflowIms(sim,print_option='SUMMARY',complexity='MODERATE')
+        gwf=flopy.mf6.ModflowGwf(sim,modelname=name,save_flows=True)
+        flopy.mf6.ModflowGwfdis(gwf,nlay=1,nrow=ny,ncol=nx,delr=dx,delc=dy,top=initial,botm=[initial-b])
+        flopy.mf6.ModflowGwfnpf(gwf,icelltype=icelltype,k=k)
+        flopy.mf6.ModflowGwfic(gwf,strt=initial)
+        flopy.mf6.ModflowGwfsto(gwf,iconvert=icelltype,ss=ss,sy=sy,steady_state={0:False},transient={0:True})
+        if rech!=0: flopy.mf6.ModflowGwfrcha(gwf,recharge=rech)
+        if fixed_heads: flopy.mf6.ModflowGwfchd(gwf,stress_period_data=fixed_heads)
+        if wells: flopy.mf6.ModflowGwfwel(gwf,stress_period_data=wells)
+        flopy.mf6.ModflowGwfoc(gwf,head_filerecord=f'{name}.hds',budget_filerecord=f'{name}.cbc',saverecord=[('HEAD','ALL'),('BUDGET','ALL')])
+        sim.write_simulation(silent=True); ok,_=sim.run_simulation(silent=True)
+        assert ok
+        hds=flopy.utils.HeadFile(os.path.join(ws,f'{name}.hds'))
+        times=hds.get_times(); kst=hds.get_kstpkper()
+        final=np.asarray(hds.get_data(kstpkper=kst[-1])[0], dtype=float)
+        try:
+            ts_raw=hds.get_ts((0,obs_r,obs_c))
+            obs=[(float(t),float(h)) for t,h in ts_raw]
+        except Exception:
+            obs=[]
+            for t in times:
+                obs.append((float(t), float(np.asarray(hds.get_data(totim=t)[0],dtype=float)[obs_r,obs_c])))
+        return {'times':list(map(float,times)),'obs':obs,'final':final}
+    finally:
+        shutil.rmtree(ws,ignore_errors=True)
 
 def analytical_1d():
     # Steady 1D Dupuit-for-unconfined? For small drawdown relative to saturated thickness, linearized approx: T*d2h/dx2 = -R
@@ -176,39 +180,43 @@ def analytical_1d():
 
 
 def analytical_thiem():
-    # Steady radial flow to well in confined aquifer with circular constant-head boundary.
-    # Numerical approximation: large square fixed-head domain.
-    nx=61; dx=50.0; K=5.0; b=20.0; T=K*b; Q=200.0; R_eff=1500.0
-    cfg={"name":"thiem","engine":"modflow6","grid":{"nx":nx,"ny":nx,"dxM":dx,"dyM":dx},"aquifer":{"hydraulicConductivityMday":K,"thicknessM":b,"specificYield":0.15,"specificStoragePerM":0.0001},"initialHeadM":100,"rechargeMmYear":0,"pumpingWells":[{"name":"PW","xFraction":0.5,"yFraction":0.5,"rateM3Day":Q}],"boundaries":{"north":"fixed","south":"fixed","east":"fixed","west":"fixed","fixedHeadM":100},"simulation":{"days":3650,"timeSteps":200},"observation":{"xFraction":0.5+4/nx,"yFraction":0.5}}
-    rr=run_case(cfg); heads=np.array(rr['heads']); c=nx//2
+    # Steady radial flow to well in confined aquifer with constant-head boundary.
+    nx=41; dx=50.0; k=5.0; b=20.0; T=k*b; Q=200.0; H0=100.0; R_eff=1000.0; c=nx//2
+    fixed=[]
+    for col in range(nx): fixed += [((0,0,col),H0),((0,nx-1,col),H0)]
+    for row in range(1,nx-1): fixed += [((0,row,0),H0),((0,row,nx-1),H0)]
+    wells=[((0,c,c),-Q)]
+    rr=_run_direct('thiem',nx,nx,dx,dx,k,b,1e-5,0.15,0,H0,5000,200,0.0,wells,fixed,c,c+4)
+    heads=rr['final']
     rows=[]
-    for dist_cells,dist_m in [(4,200),(8,400),(12,600)]:
-        num_dd=100.0-float(heads[c,c+dist_cells])
+    for dist_cells,dist_m in [(2,100),(4,200),(6,300),(8,400)]:
+        num_dd=H0-float(heads[c,c+dist_cells])
         anal_dd=Q/(2*math.pi*T)*math.log(R_eff/dist_m)
-        rows.append({'r_m':dist_m,'analytical_dd_m':anal_dd,'numerical_dd_m':num_dd,'abs_err_m':abs(num_dd-anal_dd),'rel_err':abs(num_dd-anal_dd)/anal_dd})
+        rows.append({'r_m':dist_m,'analytical_dd_m':float(anal_dd),'numerical_dd_m':float(num_dd),'abs_err_m':abs(num_dd-anal_dd),'rel_err':abs(num_dd-anal_dd)/anal_dd})
     return {
-        'assumptions':'Steady confined radial flow (Thiem). Numerical uses square fixed-head boundary at 1500m from center (approx of circular R_eff), cell-centered well, no recharge, convertible MF6 layer.',
-        'config':{'nx':nx,'dx_m':dx,'T_m2day':T,'Q_m3day':Q,'R_eff_m':R_eff,'days':3650,'steps':200},
+        'assumptions':'Steady confined radial flow (Thiem). Numerical uses square fixed-head boundary at 1000m from center (approx of circular R_eff), cell-centered well, no recharge, MF6 confined layer (icelltype=0).',
+        'config':{'nx':nx,'dx_m':dx,'T_m2day':T,'Q_m3day':Q,'R_eff_m':R_eff,'days':5000,'steps':200},
         'rows':rows,'max_abs_err_m':max(r['abs_err_m'] for r in rows),'max_rel_err':max(r['rel_err'] for r in rows),
         'tolerance_rel':0.15,'pass':all(r['rel_err']<=0.15 for r in rows)
     }
 
 
 def analytical_theis():
-    # Transient confined pumping (Theis). Numerical approximation: MF6 convertible with very small Sy.
-    nx=61; dx=50.0; K=5.0; b=20.0; T=K*b; Ss=0.0001; S=Ss*b; Q=200.0; r=200.0
-    cfg={"name":"theis","engine":"modflow6","grid":{"nx":nx,"ny":nx,"dxM":dx,"dyM":dx},"aquifer":{"hydraulicConductivityMday":K,"thicknessM":b,"specificYield":1e-5,"specificStoragePerM":Ss},"initialHeadM":100,"rechargeMmYear":0,"pumpingWells":[{"name":"PW","xFraction":0.5,"yFraction":0.5,"rateM3Day":Q}],"boundaries":{"north":"fixed","south":"fixed","east":"fixed","west":"fixed","fixedHeadM":100},"simulation":{"days":30,"timeSteps":120},"observation":{"xFraction":0.5+4/nx,"yFraction":0.5}}
-    rr=run_case(cfg); ts=rr['timeseries']
+    # Transient confined pumping (Theis).
+    nx=41; dx=50.0; k=5.0; b=20.0; T=k*b; Ss=0.0001; S=Ss*b; Q=200.0; H0=100.0; c=nx//2; obs_c=c+4; rdist=200.0
+    fixed=[]
+    for col in range(nx): fixed += [((0,0,col),H0),((0,nx-1,col),H0)]
+    for row in range(1,nx-1): fixed += [((0,row,0),H0),((0,row,nx-1),H0)]
+    wells=[((0,c,c),-Q)]
+    rr=_run_direct('theis',nx,nx,dx,dx,k,b,Ss,1e-5,0,H0,30,120,0.0,wells,fixed,c,obs_c)
     rows=[]
     for day in [1.0,5.0,10.0,20.0,30.0]:
-        pt=min(ts,key=lambda p:abs(p['day']-day))
-        u=(r*r*S)/(4*T*pt['day'])
-        anal_dd=Q/(4*math.pi*T)*float(exp1(u))
-        num_dd=float(pt['drawdown'])
-        rows.append({'day':pt['day'],'u':u,'analytical_dd_m':anal_dd,'numerical_dd_m':num_dd,'abs_err_m':abs(num_dd-anal_dd),'rel_err':abs(num_dd-anal_dd)/max(anal_dd,1e-12)})
+        idx=min(range(len(rr['obs'])), key=lambda i:abs(rr['obs'][i][0]-day))
+        t=rr['obs'][idx][0]; num_dd=H0-rr['obs'][idx][1]; u=(rdist*rdist*S)/(4*T*t); anal_dd=Q/(4*math.pi*T)*float(exp1(u))
+        rows.append({'day':float(t),'u':float(u),'analytical_dd_m':float(anal_dd),'numerical_dd_m':float(num_dd),'abs_err_m':abs(num_dd-anal_dd),'rel_err':abs(num_dd-anal_dd)/max(anal_dd,1e-12)})
     return {
-        'assumptions':'Theis transient confined infinite aquifer. Numerical uses MF6 convertible layer (icelltype=1) with very small Sy=1e-5, fixed square boundary at 1500m (boundary effects possible at late time), obs 200m east of pumping cell.',
-        'config':{'nx':nx,'dx_m':dx,'T_m2day':T,'S':S,'Q_m3day':Q,'r_m':r,'days':30,'steps':120},
+        'assumptions':'Theis transient confined infinite aquifer. Numerical uses MF6 confined layer (icelltype=0), Ss storage, small Sy, square fixed-head boundary at 1000m (boundary effects possible at late time), obs 200m east of pumping cell.',
+        'config':{'nx':nx,'dx_m':dx,'T_m2day':T,'S':S,'Q_m3day':Q,'r_m':rdist,'days':30,'steps':120},
         'rows':rows,'max_abs_err_m':max(r['abs_err_m'] for r in rows),'max_rel_err':max(r['rel_err'] for r in rows),
         'tolerance_rel':0.2,'pass':all(r['rel_err']<=0.2 for r in rows)
     }

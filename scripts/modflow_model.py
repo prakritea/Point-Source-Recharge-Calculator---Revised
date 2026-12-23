@@ -466,12 +466,44 @@ def _run_modflow6(cfg: Dict[str, Any]) -> Dict[str, Any]:
         raise RuntimeError("MODFLOW 6 reported an unsuccessful run.")
 
     head_file = gwf.output.head()
-    heads = head_file.get_alldata()
-    if heads is None or len(heads) == 0:
+    times = head_file.get_times()
+    kstpkper = head_file.get_kstpkper()
+    if not times or not kstpkper:
         raise RuntimeError("MODFLOW 6 did not write any head output.")
-    heads_by_step = [np.asarray(step[0], dtype=float) for step in heads]
-    final_head = heads_by_step[-1]
-    timeseries = _head_timeseries(heads_by_step, cfg)
+    final_head = np.asarray(head_file.get_data(kstpkper=kstpkper[-1])[0], dtype=float)
+    col = min(nx - 1, max(0, int(cfg["observationX"] * nx)))
+    row = min(ny - 1, max(0, int(cfg["observationY"] * ny)))
+    # Read observation series without loading all head fields at once.
+    timeseries = []
+    try:
+        ts = head_file.get_ts((0, row, col))
+        raw = [(float(t), float(h)) for t, h in ts]
+    except Exception:
+        raw = []
+        for totim in times:
+            h = float(np.asarray(head_file.get_data(totim=totim)[0], dtype=float)[row, col])
+            raw.append((float(totim), h))
+    max_points = 240
+    if len(raw) <= max_points:
+        selected = raw
+    else:
+        step = max(1, len(raw) // max_points)
+        selected = raw[::step]
+        if selected[-1][0] != raw[-1][0]:
+            selected.append(raw[-1])
+        # ensure max-drawdown point retained
+        max_dd = max(raw, key=lambda p: cfg["initialHead"] - p[1])
+        if all(abs(p[0] - max_dd[0]) > 1e-6 for p in selected):
+            selected.append(max_dd)
+            selected.sort(key=lambda p: p[0])
+    for totim, obs_head in selected:
+        timeseries.append(
+            {
+                "day": round(float(totim), 3),
+                "head": round(obs_head, 4),
+                "drawdown": round(float(cfg["initialHead"] - obs_head), 4),
+            }
+        )
     fixed_mask = _boundary_masks(cfg)
     storage_change_est = float(np.sum((final_head - cfg["initialHead"]) * cfg["specificYield"] * dx * dy * (~fixed_mask).astype(float)))
 

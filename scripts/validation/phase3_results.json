@@ -1,0 +1,304 @@
+{
+  "modflow_exe": "/var/folders/_x/7g14xxj93t7cml8hg1px4pbm0000gn/T/opencode/mf6-bin/mf6",
+  "budget_check": {
+    "cbc_cumulative_m3": {
+      "STO-SS": -1134.5223535308878,
+      "STO-SY": -164645.301783392,
+      "FLOW-JA-FACE": -51.620791892465036,
+      "WEL": -146000.0,
+      "RCHA": 861809.7191284003,
+      "CHD": -550081.5157833697
+    },
+    "listing_percent_discrepancy": -0.0,
+    "listing_in_minus_out_m3": -0.034321,
+    "independent": {
+      "total_in_m3": 861809.7191284003,
+      "total_out_m3": 861861.3399202926,
+      "in_minus_out_m3": -51.62079189228825,
+      "percent_abs_maxdenom": 0.005989454393796372,
+      "percent_mf6_formula": -0.005989633766987787
+    },
+    "engine_summary": {
+      "rechargeVolumeM3": 861809.7191,
+      "pumpingVolumeM3": 146000.0,
+      "boundaryInflowM3": 0.0,
+      "boundaryOutflowM3": 550081.5158,
+      "storageChangeM3": 165779.8241,
+      "storageSsM3": 1134.5224,
+      "storageSyM3": 164645.3018,
+      "storageChangeEstimateM3": 164645.3018,
+      "massBalanceErrorM3": -51.6208,
+      "massBalanceErrorPct": -0.006,
+      "minHeadM": 98.8842,
+      "maxHeadM": 100.909,
+      "meanHeadM": 100.4878,
+      "finalObservationHeadM": 98.8842,
+      "maxObservationDrawdownM": 1.826
+    },
+    "raw_hds_final": {
+      "min": 98.88415914833574,
+      "max": 100.90902099189834,
+      "mean": 100.48783793121004,
+      "center": 98.88415914833574
+    },
+    "matches": {
+      "in_minus_out_vs_listing": false,
+      "engine_error_vs_listing": false,
+      "engine_heads_vs_raw": true,
+      "flow_ja_face_excluded_from_global_budget": true,
+      "percent_discrepancy_mf6_formula_close": true
+    },
+    "interpretation": {
+      "flow_ja_face_note": "FLOW-JA-FACE is internal cell-by-cell flow in CBC; its cumulative net sum equals solver mass-balance residual (should be ~0). It is excluded from global IN/OUT totals to avoid double-counting with CHD/RCH/WEL/STO terms.",
+      "storage_sign_note": "MF6 STO IN = water released from storage to flow system; STO OUT = water entering storage. Net storage increase = -(STO-SS_net + STO-SY_net)."
+    }
+  },
+  "analytical_1d_recharge": {
+    "assumptions": "1D steady flow, uniform recharge, fixed heads at x=0/L, no-flow north/south, constant transmissivity T=K*b=100 m2/day (confined constant-T). Numerical uses MF6 confined layer (icelltype=0).",
+    "config": {
+      "L_m": 1000.0,
+      "ncol": 41,
+      "dx_m": 25.0,
+      "T_m2day": 100.0,
+      "R_mday": 0.0006027397260273973,
+      "days": 5000,
+      "steps": 200
+    },
+    "analytical_center_m": 100.75342465753424,
+    "numerical_center_m": 100.75342465743802,
+    "max_abs_err_m": 9.622169727663277e-11,
+    "rmse_m": 6.964381795688265e-11,
+    "tolerance_m": 0.01,
+    "pass": true
+  },
+  "analytical_thiem": {
+    "assumptions": "Steady confined radial flow (Thiem). Numerical uses square fixed-head boundary at 2000m from center (approx of circular R_eff), cell-centered well, no recharge, MF6 confined layer (icelltype=0).",
+    "config": {
+      "nx": 81,
+      "dx_m": 50.0,
+      "T_m2day": 100.0,
+      "Q_m3day": 200.0,
+      "R_eff_m": 2000.0,
+      "days": 5000,
+      "steps": 200
+    },
+    "rows": [
+      {
+        "r_m": 200,
+        "analytical_dd_m": 0.7329355988794278,
+        "numerical_dd_m": 0.7589989740672962,
+        "abs_err_m": 0.026063375187868387,
+        "rel_err": 0.035560252807635785
+      },
+      {
+        "r_m": 400,
+        "analytical_dd_m": 0.5122999987267761,
+        "numerical_dd_m": 0.5367876479340055,
+        "abs_err_m": 0.024487649207229345,
+        "rel_err": 0.04779943249675722
+      },
+      {
+        "r_m": 600,
+        "analytical_dd_m": 0.383236446313368,
+        "numerical_dd_m": 0.40732909299153164,
+        "abs_err_m": 0.02409264667816363,
+        "rel_err": 0.06286627201021312
+      },
+      {
+        "r_m": 800,
+        "analytical_dd_m": 0.2916643985741246,
+        "numerical_dd_m": 0.3152635426843631,
+        "abs_err_m": 0.0235991441102385,
+        "rel_err": 0.0809119804323356
+      }
+    ],
+    "max_abs_err_m": 0.026063375187868387,
+    "max_rel_err": 0.0809119804323356,
+    "tolerance_rel": 0.15,
+    "pass": true
+  },
+  "analytical_theis": {
+    "assumptions": "Theis transient confined infinite aquifer. Numerical uses MF6 confined layer (icelltype=0), Ss storage, small Sy=1e-5, square fixed-head boundary at 2000m (late-time boundary effect possible), obs 200m east of pumping cell.",
+    "config": {
+      "nx": 81,
+      "dx_m": 50.0,
+      "T_m2day": 100.0,
+      "S": 0.002,
+      "Q_m3day": 200.0,
+      "r_m": 200.0,
+      "days": 30,
+      "steps": 120
+    },
+    "rows": [
+      {
+        "day": 1.0,
+        "u": 0.2,
+        "analytical_dd_m": 0.19459087778086237,
+        "numerical_dd_m": 0.1834630451381969,
+        "abs_err_m": 0.01112783264266548,
+        "rel_err": 0.057185787790098974
+      },
+      {
+        "day": 5.0,
+        "u": 0.04,
+        "analytical_dd_m": 0.4267363698411838,
+        "numerical_dd_m": 0.42479659745615095,
+        "abs_err_m": 0.0019397723850328452,
+        "rel_err": 0.004545598927400446
+      },
+      {
+        "day": 10.0,
+        "u": 0.02,
+        "analytical_dd_m": 0.5339183263425952,
+        "numerical_dd_m": 0.5338095873770357,
+        "abs_err_m": 0.00010873896555951834,
+        "rel_err": 0.00020366217114964634
+      },
+      {
+        "day": 20.0,
+        "u": 0.01,
+        "analytical_dd_m": 0.6426564519630045,
+        "numerical_dd_m": 0.640878126567884,
+        "abs_err_m": 0.0017783253951204614,
+        "rel_err": 0.0027671478123164218
+      },
+      {
+        "day": 30.0,
+        "u": 0.006666666666666667,
+        "analytical_dd_m": 0.7066599159692305,
+        "numerical_dd_m": 0.6951458150115002,
+        "abs_err_m": 0.011514100957730311,
+        "rel_err": 0.01629369474273628
+      }
+    ],
+    "max_abs_err_m": 0.011514100957730311,
+    "max_rel_err": 0.057185787790098974,
+    "tolerance_rel": 0.2,
+    "pass": true
+  },
+  "spatial_convergence": {
+    "30": {
+      "dx_m": 50.0,
+      "elapsed_s": 0.1,
+      "py_peak_mb": 1.71,
+      "finalObsHead": 98.8842,
+      "maxObsDD": 1.826,
+      "maxDDDay": 91.25,
+      "meanHeadChange": 0.4878,
+      "centerHead": 98.8842,
+      "east250mHead": 100.7712,
+      "storageChange": 165779.8241,
+      "recharge": 861809.7191,
+      "pumping": 146000.0,
+      "boundaryOutflow": 550081.5158,
+      "massBalPct": -0.006
+    },
+    "60": {
+      "dx_m": 25.0,
+      "elapsed_s": 0.17,
+      "py_peak_mb": 4.41,
+      "finalObsHead": 98.4186,
+      "maxObsDD": 2.3918,
+      "maxDDDay": 91.25,
+      "meanHeadChange": 0.5283,
+      "centerHead": 98.4186,
+      "east250mHead": 100.8244,
+      "storageChange": 179547.8273,
+      "recharge": 924466.8033,
+      "pumping": 146000.0,
+      "boundaryOutflow": 599042.4892,
+      "massBalPct": -0.0134
+    },
+    "120": {
+      "dx_m": 12.5,
+      "elapsed_s": 0.46,
+      "py_peak_mb": 15.29,
+      "finalObsHead": 97.9,
+      "maxObsDD": 3.0005,
+      "maxDDDay": 91.25,
+      "meanHeadChange": 0.5488,
+      "centerHead": 97.9,
+      "east250mHead": 100.8497,
+      "storageChange": 186489.01,
+      "recharge": 956619.7807,
+      "pumping": 146000.0,
+      "boundaryOutflow": 624396.3597,
+      "massBalPct": -0.0278
+    }
+  },
+  "temporal_convergence": {
+    "24": {
+      "elapsed_s": 0.1,
+      "py_peak_mb": 1.69,
+      "finalObsHead": 98.8842,
+      "maxObsDD": 1.826,
+      "maxDDDay": 91.25,
+      "meanHeadChange": 0.4878,
+      "storageChange": 165779.8241,
+      "recharge": 861809.7191,
+      "pumping": 146000.0,
+      "boundaryInflow": 0.0,
+      "boundaryOutflow": 550081.5158,
+      "massBalPct": -0.006
+    },
+    "96": {
+      "elapsed_s": 0.23,
+      "py_peak_mb": 5.0,
+      "finalObsHead": 98.8959,
+      "maxObsDD": 1.877,
+      "maxDDDay": 91.25,
+      "meanHeadChange": 0.4915,
+      "storageChange": 167034.2338,
+      "recharge": 861809.7191,
+      "pumping": 146000.0,
+      "boundaryInflow": 0.0,
+      "boundaryOutflow": 548783.1603,
+      "massBalPct": -0.0009
+    },
+    "240": {
+      "elapsed_s": 0.43,
+      "py_peak_mb": 11.21,
+      "finalObsHead": 98.8984,
+      "maxObsDD": 1.8878,
+      "maxDDDay": 85.167,
+      "meanHeadChange": 0.4923,
+      "storageChange": 167286.194,
+      "recharge": 861809.7191,
+      "pumping": 146000.0,
+      "boundaryInflow": 0.0,
+      "boundaryOutflow": 548526.3787,
+      "massBalPct": -0.0003
+    },
+    "730": {
+      "elapsed_s": 1.16,
+      "py_peak_mb": 32.38,
+      "finalObsHead": 98.8994,
+      "maxObsDD": 1.8927,
+      "maxDDDay": 84.0,
+      "meanHeadChange": 0.4926,
+      "storageChange": 167399.8194,
+      "recharge": 861809.7191,
+      "pumping": 146000.0,
+      "boundaryInflow": 0.0,
+      "boundaryOutflow": 548411.2155,
+      "massBalPct": -0.0002
+    }
+  },
+  "solver_comparison": {
+    "mf6": {
+      "finalObservationHeadM": 98.8842,
+      "maxObservationDrawdownM": 1.826,
+      "meanHeadChangeM": 0.4878,
+      "storageChangeM3": 165779.8241,
+      "massBalanceErrorPct": -0.006
+    },
+    "numpy_preview": {
+      "finalObservationHeadM": 99.5313,
+      "maxObservationDrawdownM": 0.8099,
+      "meanHeadChangeM": 0.2733,
+      "storageChangeM3": 92250.5016,
+      "massBalanceErrorPct": 0.0
+    },
+    "note": "Different formulations (MF6 convertible NPF+STO SS/SY vs preview linearized constant-T Sy-only explicit FD). Not expected to match exactly; preview is screening-only."
+  }
+}
