@@ -424,6 +424,9 @@ export interface ModflowRunResult {
     boundaryInflowM3?: number;
     boundaryOutflowM3?: number;
     storageChangeM3?: number;
+    storageSsM3?: number;
+    storageSyM3?: number;
+    storageChangeEstimateM3?: number;
     massBalanceErrorM3?: number;
     massBalanceErrorPct?: number;
     activeCells: number;

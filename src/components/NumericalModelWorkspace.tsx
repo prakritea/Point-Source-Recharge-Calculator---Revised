@@ -672,21 +672,44 @@ export default function NumericalModelWorkspace() {
                 <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
                   <div className="rounded-xl border border-slate-200 bg-slate-50/60 p-3">
                     <span className="text-[10px] uppercase tracking-wider font-bold text-slate-400">Storage change (ΔS)</span>
-                    <div className="font-mono font-bold text-slate-800 text-base mt-0.5">{formatNumber(summary?.storageChangeM3 ?? 0, 0)} m³</div>
+                    <div className="font-mono font-bold text-slate-800 text-base mt-0.5">{summary?.storageChangeM3 == null ? '—' : `${formatNumber(summary.storageChangeM3, 0)} m³`}</div>
+                    <span className="text-[10px] text-slate-500">{result.engine === 'modflow6' ? 'actual MF6 budget' : 'model estimate'}</span>
                   </div>
                   <div className="rounded-xl border border-slate-200 bg-slate-50/60 p-3">
                     <span className="text-[10px] uppercase tracking-wider font-bold text-slate-400">Mass-balance error</span>
-                    <div className="font-mono font-bold text-slate-800 text-base mt-0.5">{summary?.massBalanceErrorPct == null ? '—' : `${formatNumber(summary.massBalanceErrorPct, 3)}%`}</div>
+                    <div className="font-mono font-bold text-slate-800 text-base mt-0.5">{summary?.massBalanceErrorPct == null ? '—' : `${formatNumber(summary.massBalanceErrorPct, 4)}%`}</div>
+                    <span className="text-[10px] text-slate-500">{summary?.massBalanceErrorM3 == null ? '' : `residual (IN−OUT) ${formatNumber(summary.massBalanceErrorM3, 2)} m³`}</span>
+                  </div>
+                  <div className="rounded-xl border border-slate-200 bg-slate-50/60 p-3">
+                    <span className="text-[10px] uppercase tracking-wider font-bold text-slate-400">Boundary in / out</span>
+                    <div className="font-mono font-bold text-slate-800 text-sm mt-1.5">{summary?.boundaryInflowM3 == null ? '—' : `${formatNumber(summary.boundaryInflowM3, 0)} / ${formatNumber(summary.boundaryOutflowM3 ?? 0, 0)} m³`}</div>
+                    <span className="text-[10px] text-slate-500">{summary?.boundaryInflowM3 == null ? '' : `net ${( (summary.boundaryInflowM3 ?? 0) - (summary.boundaryOutflowM3 ?? 0)) >= 0 ? '+' : ''}${formatNumber((summary.boundaryInflowM3 ?? 0) - (summary.boundaryOutflowM3 ?? 0), 0)} m³`}</span>
                   </div>
                   <div className="rounded-xl border border-slate-200 bg-slate-50/60 p-3">
                     <span className="text-[10px] uppercase tracking-wider font-bold text-slate-400">Active / fixed cells</span>
                     <div className="font-mono font-bold text-slate-800 text-base mt-0.5">{summary?.activeCells ?? '—'} / {summary?.fixedCells ?? '—'}</div>
                   </div>
-                  <div className="rounded-xl border border-slate-200 bg-slate-50/60 p-3">
-                    <span className="text-[10px] uppercase tracking-wider font-bold text-slate-400">Boundary net (in−out)</span>
-                    <div className="font-mono font-bold text-slate-800 text-base mt-0.5">{summary?.boundaryInflowM3 == null ? '—' : `${formatNumber((summary.boundaryInflowM3 ?? 0) - (summary.boundaryOutflowM3 ?? 0), 0)} m³`}</div>
-                  </div>
                 </div>
+                {(summary?.storageSyM3 != null || summary?.storageSsM3 != null || summary?.storageChangeEstimateM3 != null) && (
+                  <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+                    <div className="rounded-xl border border-slate-200 bg-white p-3">
+                      <span className="text-[10px] uppercase tracking-wider font-bold text-slate-400">SY storage (actual)</span>
+                      <div className="font-mono font-bold text-slate-800 text-base mt-0.5">{summary?.storageSyM3 == null ? '—' : `${formatNumber(summary.storageSyM3, 0)} m³`}</div>
+                    </div>
+                    <div className="rounded-xl border border-slate-200 bg-white p-3">
+                      <span className="text-[10px] uppercase tracking-wider font-bold text-slate-400">SS storage (actual)</span>
+                      <div className="font-mono font-bold text-slate-800 text-base mt-0.5">{summary?.storageSsM3 == null ? '—' : `${formatNumber(summary.storageSsM3, 0)} m³`}</div>
+                    </div>
+                    <div className="rounded-xl border border-slate-200 bg-white p-3">
+                      <span className="text-[10px] uppercase tracking-wider font-bold text-slate-400">ΔS estimate (Sy×Δh×A)</span>
+                      <div className="font-mono font-bold text-slate-800 text-base mt-0.5">{summary?.storageChangeEstimateM3 == null ? '—' : `${formatNumber(summary.storageChangeEstimateM3, 0)} m³`}</div>
+                    </div>
+                    <div className="rounded-xl border border-slate-200 bg-white p-3">
+                      <span className="text-[10px] uppercase tracking-wider font-bold text-slate-400">Engine/source</span>
+                      <div className="font-mono font-bold text-slate-800 text-xs mt-1">{result.engine === 'modflow6' ? 'MODFLOW 6 CBC+HDS' : 'NumPy preview (no MF6)'}</div>
+                    </div>
+                  </div>
+                )}
 
                 {result.engine === 'numpy-preview' && (
                   <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-[10px] text-amber-800 leading-relaxed">

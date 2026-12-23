@@ -453,7 +453,8 @@ def _run_modflow6(cfg: Dict[str, Any]) -> Dict[str, Any]:
     flopy.mf6.ModflowGwfoc(
         gwf,
         head_filerecord="%s.hds" % name,
-        saverecord=[("HEAD", "ALL")],
+        budget_filerecord="%s.cbc" % name,
+        saverecord=[("HEAD", "ALL"), ("BUDGET", "ALL")],
         printrecord=[("BUDGET", "ALL")],
     )
     sim.write_simulation(silent=True)
@@ -471,8 +472,48 @@ def _run_modflow6(cfg: Dict[str, Any]) -> Dict[str, Any]:
     heads_by_step = [np.asarray(step[0], dtype=float) for step in heads]
     final_head = heads_by_step[-1]
     timeseries = _head_timeseries(heads_by_step, cfg)
-    storage_change = float(np.sum((final_head - cfg["initialHead"]) * cfg["specificYield"] * dx * dy * (~_boundary_masks(cfg)).astype(float)))
-    summary = _summary(final_head, cfg, int(_boundary_masks(cfg).sum()), {"storageChangeM3": storage_change}, timeseries)
+    fixed_mask = _boundary_masks(cfg)
+    storage_change_est = float(np.sum((final_head - cfg["initialHead"]) * cfg["specificYield"] * dx * dy * (~fixed_mask).astype(float)))
+
+    mass_balance = {"storageChangeM3": storage_change_est, "storageChangeEstimateM3": storage_change_est}
+    try:
+        bud = gwf.output.budget()
+        if bud is not None and bud.file is not None:
+            dt = cfg["days"] / cfg["steps"]
+            cum = {}
+            for name in bud.get_unique_record_names():
+                name_s = name.decode().strip() if isinstance(name, bytes) else str(name).strip()
+                total = 0.0
+                for arr in bud.get_data(text=name_s):
+                    if hasattr(arr, "dtype") and arr.dtype is not None and arr.dtype.names and "q" in arr.dtype.names:
+                        total += float(np.sum(arr["q"])) * dt
+                    else:
+                        total += float(np.sum(arr)) * dt
+                cum[name_s] = total
+            storage_ss = cum.get("STO-SS", 0.0)
+            storage_sy = cum.get("STO-SY", 0.0)
+            chd = cum.get("CHD", 0.0)
+            rcha = cum.get("RCHA", 0.0)
+            wel = cum.get("WEL", 0.0)
+            global_items = {k: v for k, v in cum.items() if k != "FLOW-JA-FACE"}
+            total_in_g = sum(v for v in global_items.values() if v > 0)
+            total_out_g = -sum(v for v in global_items.values() if v < 0)
+            mass_balance = {
+                "boundaryInflowM3": max(chd, 0.0),
+                "boundaryOutflowM3": max(-chd, 0.0),
+                "rechargeVolumeM3": max(rcha, 0.0),
+                "pumpingVolumeM3": max(-wel, 0.0),
+                "storageChangeM3": -(storage_ss + storage_sy),
+                "storageSsM3": -storage_ss,
+                "storageSyM3": -storage_sy,
+                "storageChangeEstimateM3": storage_change_est,
+                "massBalanceErrorM3": total_in_g - total_out_g,
+                # MODFLOW-style percent discrepancy: 100*(IN-OUT)/((IN+OUT)/2)
+                "massBalanceErrorPct": 100.0 * (total_in_g - total_out_g) / max((total_in_g + total_out_g) / 2.0, 1e-12),
+            }
+    except Exception:
+        pass
+    summary = _summary(final_head, cfg, int(fixed_mask.sum()), mass_balance, timeseries)
 
     try:
         shutil.rmtree(workspace, ignore_errors=True)
